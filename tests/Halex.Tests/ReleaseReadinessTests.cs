@@ -79,6 +79,12 @@ public class RepoHygieneTests
         }
     }
 
+    [Fact] public void SchemaExportWorksAfterTheSharedOptionsWereAlreadyUsed()
+    {
+        _ = System.Text.Json.JsonSerializer.Serialize(new Settings(), Json.Options); // locks Json.Options, as any earlier test/run would
+        Assert.Equal(5, SchemaExport.All().Count);
+    }
+
     [Fact] public void EveryErrorCodeInSourceIsDocumented()
     {
         var doc = File.ReadAllText(Path.Combine(Repo.Root(), "docs", "errors.md"));

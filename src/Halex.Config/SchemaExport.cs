@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.Json.Schema;
 
 namespace Halex.Config;
@@ -14,5 +16,9 @@ public static class SchemaExport
         ["profile.schema.json"] = Of<Profile>(),
     };
 
-    private static string Of<T>() => JsonSchemaExporter.GetJsonSchemaAsNode(Json.Options, typeof(T)).ToJsonString(Json.Options).Replace("\r\n", "\n") + "\n";
+    // A private copy with an explicit resolver: Json.Options may already be locked (used for serialization) without one set,
+    // which made the exporter throw depending on test/run order.
+    private static readonly JsonSerializerOptions Opts = new(Json.Options) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+
+    private static string Of<T>() => JsonSchemaExporter.GetJsonSchemaAsNode(Opts, typeof(T)).ToJsonString(Opts).Replace("\r\n", "\n") + "\n";
 }
