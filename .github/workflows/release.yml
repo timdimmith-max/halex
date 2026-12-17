@@ -1,33 +1,67 @@
 name: release
-# Tag vX.Y.Z -> build, publish exe, SHA256SUMS, sign with HALEX_SIGNING_KEY (ECDSA P-256), create release.
+# Tag vX.Y.Z -> test, publish, (optionally Authenticode-sign), build the installer, hash + sign the checksums, create the release.
+# Optional secrets for Windows code signing: CODESIGN_PFX_BASE64 (base64 of the .pfx) and CODESIGN_PASSWORD.
 on: { push: { tags: ['v*'] } }
 permissions: { contents: write }
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+      CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
+      HALEX_SIGNING_KEY: ${{ secrets.HALEX_SIGNING_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '10.0.x' }
       - run: dotnet restore Halex.slnx --locked-mode
       - run: dotnet test Halex.slnx -c Release
-      - shell: pwsh
+
+      - name: Publish
+        shell: pwsh
         run: |
           $v = '${{ github.ref_name }}'.TrimStart('v')
           dotnet publish src/Halex.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:Version=$v -o out/pub
-          $name = "Halex-win-x64-$v.exe"
-          Copy-Item out/pub/Halex.exe "out/$name"
-          $hash = (Get-FileHash "out/$name" -Algorithm SHA256).Hash.ToLower()
-          # portable zip: exe + the documents a user needs
-          $zip = "Halex-win-x64-$v-portable.zip"
-          Compress-Archive -Path "out/$name","README.md","LICENSE","PRIVACY.md","THIRD_PARTY_NOTICES.md" -DestinationPath "out/$zip"
-          $zhash = (Get-FileHash "out/$zip" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $name`n$zhash  $zip`n" | Set-Content -NoNewline out/SHA256SUMS -Encoding ascii
+
+      - name: Authenticode-sign the exe (only if a certificate secret exists)
+        shell: pwsh
+        run: |
+          if (-not $env:CODESIGN_PFX_BASE64) { Write-Host 'No code-signing certificate configured: skipping.'; exit 0 }
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+          $st = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+          & $st sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 out/pub/Halex.exe
+          if ($LASTEXITCODE) { throw 'signtool failed' }
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          choco install innosetup -y --no-progress | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$v" installer\Halex.iss
+          if ($LASTEXITCODE) { throw 'ISCC failed' }
+          if ($env:CODESIGN_PFX_BASE64) {
+            $st = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+            & $st sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "out/installer/Halex-Setup-$v.exe"
+            if ($LASTEXITCODE) { throw 'signtool failed on installer' }
+          }
+
+      - name: Package, hash and sign the checksums
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          $exe = "Halex-win-x64-$v.exe"; $setup = "Halex-Setup-$v.exe"; $zip = "Halex-win-x64-$v-portable.zip"
+          Copy-Item out/pub/Halex.exe "out/$exe"
+          Copy-Item "out/installer/$setup" "out/$setup"
+          Compress-Archive -Path "out/$exe","README.md","LICENSE","PRIVACY.md","THIRD_PARTY_NOTICES.md" -DestinationPath "out/$zip"
+          $lines = foreach ($f in $exe,$setup,$zip) { "$((Get-FileHash "out/$f" -Algorithm SHA256).Hash.ToLower())  $f" }
+          ($lines -join "`n") + "`n" | Set-Content -NoNewline out/SHA256SUMS -Encoding ascii
           dotnet run --project src/Halex.Cli -c Release -- sign out/SHA256SUMS
-        env: { HALEX_SIGNING_KEY: '${{ secrets.HALEX_SIGNING_KEY }}' }
+
       - uses: softprops/action-gh-release@v2
         with:
+          generate_release_notes: true
           files: |
+            out/Halex-Setup-*.exe
             out/Halex-win-x64-*.exe
             out/Halex-win-x64-*-portable.zip
             out/SHA256SUMS

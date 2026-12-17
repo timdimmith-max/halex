@@ -5,7 +5,7 @@ Unofficial open-source Roblox **bootstrapper** for Windows 10/11 (x64). It insta
 > Halex is not affiliated with or endorsed by Roblox Corporation. It does not modify the Roblox client's code or memory, inject code, or access account credentials. FastFlags, content mods and multi-instance may be restricted by Roblox at any time and may carry account risk; use at your own discretion.
 
 ## Download
-Grab `Halex-win-x64-<version>.exe` (or the `-portable.zip`) from the [latest release](https://github.com/timdimmith-max/halex/releases/latest) and run it. Verify it against `SHA256SUMS` if you like; Halex updates itself with signature-checked releases.
+Grab `Halex-Setup-<version>.exe` (installer, no admin needed), or `Halex-win-x64-<version>.exe` / the `-portable.zip`, from the [latest release](https://github.com/timdimmith-max/halex/releases/latest) and run it. Verify it against `SHA256SUMS` if you like; Halex updates itself with signature-checked releases.
 
 ## Build
 

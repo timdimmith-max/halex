@@ -20,7 +20,7 @@ internal static class Program
         var host = AppHost.Create();
         try
         {
-            if (args.Contains("--uninstall")) return Headless.Uninstall(host, args.Contains("--purge"));
+            if (args.Contains("--uninstall")) return Headless.Uninstall(host, args.Contains("--purge"), args.Contains("--keep-files"), args.Contains("--quiet"));
             if (args.Contains("--install-handlers")) { host.RegisterAll(); return 0; }
             if (args.Contains("--repair-handlers")) return host.RepairHandlers() >= 0 ? 0 : 1;
             if (args is [.., "--export-diagnostics", var path]) return Headless.Export(host, path);
@@ -69,15 +69,18 @@ internal static class Program
 
 internal static class Headless
 {
-    public static int Uninstall(AppHost h, bool purge)
+    /// <param name="keepFiles">installer mode: leave the App folder to the installer's own uninstaller</param>
+    /// <param name="quiet">no message box (silent uninstall)</param>
+    public static int Uninstall(AppHost h, bool purge, bool keepFiles = false, bool quiet = false)
     {
         try
         {
-            var lines = SelfInstall.Uninstall(h.Paths, h.Registry, h.State.Registry, purge, uninstallKey: h.UninstallKeyPath);
-            MessageBox.Show(string.Join("\n", lines), "Halex uninstall");
+            var lines = SelfInstall.Uninstall(h.Paths, h.Registry, h.State.Registry, purge, selfDelete: !keepFiles, uninstallKey: h.UninstallKeyPath);
+            h.SaveStateIfPresent();
+            if (!quiet) MessageBox.Show(string.Join(Environment.NewLine, lines), "Halex uninstall");
             return 0;
         }
-        catch (HalexException e) { MessageBox.Show(e.Message, "Halex uninstall"); return 1; }
+        catch (HalexException e) { if (!quiet) MessageBox.Show(e.Message, "Halex uninstall"); return 1; }
     }
 
     public static int Export(AppHost h, string path)

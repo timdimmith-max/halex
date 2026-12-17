@@ -58,6 +58,9 @@ public sealed class AppHost
         }
     }
 
+    /// <summary>After uninstall the Config folder may be gone: don't recreate it just to save state.</summary>
+    public void SaveStateIfPresent() { if (Directory.Exists(Paths.Config)) SaveState(); }
+
     public void SaveSettings() { lock (_l) if (!SettingsStore.ReadOnly) SettingsStore.Save(); }
     public void SaveFlags() { lock (_l) if (!FlagsStore.ReadOnly) FlagsStore.Save(); }
     public void SaveState() { lock (_l) if (!StateStore.ReadOnly) StateStore.Save(); }
@@ -135,7 +138,8 @@ public sealed class AppHost
         var exe = SelfInstall.EnsureCopied(Paths);
         var reg = new RegistryService(Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ClassesPath, true), exe);
         foreach (var s in EnabledSchemes) reg.Register(s, State.Registry);
-        SelfInstall.WriteUninstallEntry(exe, Version, UninstallKeyPath);
+        // an Inno Setup install already owns the Apps & Features entry (unins000.exe next to the exe): don't add a second one
+        if (!File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "unins000.exe"))) SelfInstall.WriteUninstallEntry(exe, Version, UninstallKeyPath);
         State.FirstRunCompletedAt ??= DateTime.UtcNow.ToString("o");
         SaveState();
         Log.Information("Registered handlers → {Exe}", exe);
