@@ -53,12 +53,16 @@ public sealed class TestServer : IDisposable
 
     private async Task Loop()
     {
-        while (_l.IsListening)
+        try
         {
-            HttpListenerContext c;
-            try { c = await _l.GetContextAsync(); } catch { return; }
-            _ = Task.Run(() => Handle(c));
+            while (_l.IsListening)
+            {
+                HttpListenerContext c;
+                try { c = await _l.GetContextAsync(); } catch { return; }
+                _ = Task.Run(() => Handle(c));
+            }
         }
+        catch (ObjectDisposedException) { } // server disposed while the loop was checking: normal at test end
     }
 
     private void Handle(HttpListenerContext c)
