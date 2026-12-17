@@ -134,3 +134,12 @@ Direct play shows no window and leaves no process behind (verified: Halex gone 4
 3. Tag `v0.1.1` (must be higher than the built-in 0.1.0) to publish the first release.
 4. Optional: an Authenticode code-signing certificate to reduce SmartScreen warnings.
 5. Discord Developer Portal: upload an art asset or description for the application so the presence looks right.
+
+---
+
+# Round 5: published (2026-12-17)
+- Code pushed to `github.com/timdimmith-max/halex`; `HALEX_SIGNING_KEY` secret set; CI green on GitHub (build, 231 tests, banned-API check, single-file publish, locked restore).
+- **Release v0.1.1** built and signed by the release workflow: `Halex-win-x64-0.1.1.exe`, `…-portable.zip`, `SHA256SUMS`, `SHA256SUMS.sig`.
+- **Updater verified end to end against the real release:** a 0.1.0 build found 0.1.1, downloaded and verified it (signature + SHA-256), and swapped it in on exit; the installed exe's SHA-256 equals the one in the official `SHA256SUMS`.
+- Two release-pipeline bugs found only by running it on GitHub and fixed: lock files that embedded a `win-x64` runtime identifier (locked restore failed), and a schema exporter that depended on whether the shared JSON options had already been used.
+- Tip: publishing locally with `-r win-x64` rewrites the `packages.lock.json` files; run `git checkout -- "**/packages.lock.json"` afterwards.
