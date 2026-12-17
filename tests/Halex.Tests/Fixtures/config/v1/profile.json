@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "my-shooter",
+  "name": "My Shooter",
+  "enabled": true,
+  "priority": 100,
+  "match": { "placeIds": [1234567890], "universeIds": [] },
+  "overrides": { "DFIntTaskSchedulerTargetFps": { "value": 360, "enabled": true, "source": "user", "note": "" } },
+  "removals": ["FFlagHandleAltEnterFullscreenManually"]
+}

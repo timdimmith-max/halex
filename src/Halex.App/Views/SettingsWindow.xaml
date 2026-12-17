@@ -1,0 +1,27 @@
+<ui:FluentWindow x:Class="Halex.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Halex Settings" Width="1020" Height="720" MinWidth="820" MinHeight="520"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ui:TitleBar x:Name="Bar" Title="Halex Settings">
+      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Assets/halex.png"/></ui:TitleBar.Icon>
+    </ui:TitleBar>
+    <Grid Grid.Row="1" Margin="12,0,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <DockPanel Margin="0,4,12,0">
+        <StackPanel DockPanel.Dock="Bottom" x:Name="NavBottom" Margin="0,0,0,8"/>
+        <StackPanel x:Name="NavTop"/>
+      </DockPanel>
+      <ContentControl x:Name="Host" Grid.Column="1" Margin="20,4,0,0"/>
+    </Grid>
+    <Border Grid.Row="2" Background="{DynamicResource ApplicationBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+      <DockPanel>
+        <TextBlock x:Name="Saved" DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Changes are saved as you make them."/>
+        <ui:Button Content="Close" HorizontalAlignment="Right" MinWidth="96" Click="OnClose"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</ui:FluentWindow>

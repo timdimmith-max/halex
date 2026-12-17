@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "packs": [ { "id": "clean-sounds", "name": "Clean Sounds", "enabled": true, "priority": 5, "disabledFiles": ["content\\sounds\\click.ogg"] } ],
+  "profiles": [ { "id": "clean", "name": "Clean", "packs": [ { "id": "clean-sounds", "priority": 5, "disabledFiles": [] } ] } ],
+  "activeProfile": "clean",
+  "applied": {
+    "version": "version-0123456789abcdef", "appliedAt": "2026-12-17T14:03:50Z", "state": "committed",
+    "files": [ { "rel": "content\\sounds\\ouch.ogg", "pack": "clean-sounds", "modSha256": "ab12", "origSha256": "cd34", "backup": "Cache\\ModBackup\\version-0123456789abcdef\\content\\sounds\\ouch.ogg", "status": "applied" } ]
+  }
+}

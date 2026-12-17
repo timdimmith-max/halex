@@ -1,0 +1,221 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "general": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        },
+        "closeToTray": {
+          "type": "boolean"
+        },
+        "trayWhilePlaying": {
+          "type": "boolean"
+        }
+      }
+    },
+    "launch": {
+      "type": "object",
+      "properties": {
+        "showDialog": {
+          "type": "string"
+        },
+        "dialogDelayMs": {
+          "type": "integer"
+        },
+        "channel": {
+          "type": "string"
+        },
+        "channelFallbackToProduction": {
+          "type": "boolean"
+        },
+        "launchAnywayOnFlagError": {
+          "type": "boolean"
+        },
+        "strictUri": {
+          "type": "boolean"
+        }
+      }
+    },
+    "download": {
+      "type": "object",
+      "properties": {
+        "maxParallel": {
+          "type": "integer"
+        },
+        "bandwidthLimitKBps": {
+          "type": "integer"
+        },
+        "retryAttempts": {
+          "type": "integer"
+        },
+        "stallSeconds": {
+          "type": "integer"
+        },
+        "packageCacheVersions": {
+          "type": "integer"
+        },
+        "mirrors": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "keep": {
+          "type": "integer"
+        },
+        "pruneAfterLaunch": {
+          "type": "boolean"
+        },
+        "trimMemoryWhileIdle": {
+          "type": "boolean"
+        }
+      }
+    },
+    "flags": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mods": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "properties": {
+        "gameInfoLookup": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "discordRpc": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "showGameName": {
+              "type": "boolean"
+            },
+            "showJoinButton": {
+              "type": "boolean"
+            },
+            "showServerRegion": {
+              "type": "boolean"
+            },
+            "hidePrivateServers": {
+              "type": "boolean"
+            }
+          }
+        },
+        "serverRegionLookup": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "sessionHistory": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "maxEntries": {
+              "type": "integer"
+            }
+          }
+        },
+        "multiInstance": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "acknowledgedAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "properties": {
+        "handleRobloxPlayer": {
+          "type": "boolean"
+        },
+        "handleRoblox": {
+          "type": "boolean"
+        },
+        "autoRepair": {
+          "type": "boolean"
+        }
+      }
+    },
+    "updates": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "channel": {
+          "type": "string"
+        },
+        "skipVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "properties": {
+        "logLevel": {
+          "type": "string"
+        },
+        "retainDays": {
+          "type": "integer"
+        }
+      }
+    },
+    "schemaVersion": {
+      "type": "integer"
+    }
+  }
+}

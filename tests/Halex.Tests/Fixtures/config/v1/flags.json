@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "engine": { "renderer": "d3d11", "fpsCap": 144, "msaa": 2, "qualityLevel": null, "grassOff": true, "lodDistance": null, "showFps": false, "physicsSendRate": null, "mtu": null, "resendBuffer": null, "preset": "balanced" },
+  "appliedPresets": ["alt-enter"],
+  "flags": {
+    "FFlagHandleAltEnterFullscreenManually": { "value": false, "enabled": true, "source": "preset:alt-enter", "note": "" },
+    "DFIntTaskSchedulerTargetFps": { "value": 240, "enabled": false, "source": "user", "note": "later" }
+  }
+}

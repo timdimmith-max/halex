@@ -1,0 +1,34 @@
+name: release
+# Tag vX.Y.Z -> build, publish exe, SHA256SUMS, sign with HALEX_SIGNING_KEY (ECDSA P-256), create release.
+on: { push: { tags: ['v*'] } }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet restore Halex.slnx --locked-mode
+      - run: dotnet test Halex.slnx -c Release
+      - shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          dotnet publish src/Halex.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:Version=$v -o out/pub
+          $name = "Halex-win-x64-$v.exe"
+          Copy-Item out/pub/Halex.exe "out/$name"
+          $hash = (Get-FileHash "out/$name" -Algorithm SHA256).Hash.ToLower()
+          # portable zip: exe + the documents a user needs
+          $zip = "Halex-win-x64-$v-portable.zip"
+          Compress-Archive -Path "out/$name","README.md","LICENSE","PRIVACY.md","THIRD_PARTY_NOTICES.md" -DestinationPath "out/$zip"
+          $zhash = (Get-FileHash "out/$zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name`n$zhash  $zip`n" | Set-Content -NoNewline out/SHA256SUMS -Encoding ascii
+          dotnet run --project src/Halex.Cli -c Release -- sign out/SHA256SUMS
+        env: { HALEX_SIGNING_KEY: '${{ secrets.HALEX_SIGNING_KEY }}' }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/Halex-win-x64-*.exe
+            out/Halex-win-x64-*-portable.zip
+            out/SHA256SUMS
+            out/SHA256SUMS.sig

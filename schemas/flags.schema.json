@@ -1,0 +1,106 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "engine": {
+      "type": "object",
+      "properties": {
+        "renderer": {
+          "type": "string"
+        },
+        "fpsCap": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "msaa": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "qualityLevel": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "grassOff": {
+          "type": "boolean"
+        },
+        "lodDistance": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "showFps": {
+          "type": "boolean"
+        },
+        "physicsSendRate": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "mtu": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "resendBuffer": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "preset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isDefault": {
+          "type": "boolean"
+        }
+      }
+    },
+    "appliedPresets": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "flags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "value": true,
+          "enabled": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "schemaVersion": {
+      "type": "integer"
+    }
+  }
+}

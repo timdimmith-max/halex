@@ -1,0 +1,20 @@
+name: ci
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet restore Halex.slnx --locked-mode   # fails if a dependency changed without updating packages.lock.json
+      - name: Banned-API / credential-string check
+        shell: pwsh
+        run: ./build/check-banned.ps1
+      - run: dotnet build Halex.slnx -c Release
+      - run: dotnet test Halex.slnx -c Release --no-build
+      - name: Publish single-file
+        run: dotnet publish src/Halex.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out/pub
+      - uses: actions/upload-artifact@v4
+        with: { name: Halex-win-x64, path: out/pub/Halex.exe }

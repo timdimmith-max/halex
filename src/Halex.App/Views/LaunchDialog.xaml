@@ -1,0 +1,24 @@
+<ui:FluentWindow x:Class="Halex.App.LaunchDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Width="440" Height="190" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Topmost="True"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" Title="Halex">
+  <Grid Margin="24,0,24,20">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ui:TitleBar Title="" ShowMinimize="False" ShowMaximize="False" Margin="-24,0,-24,0"/>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,6">
+      <Image Source="pack://application:,,,/Assets/halex.png" Width="40" Height="40" Margin="0,0,16,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="Heading" Text="Starting Roblox" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <TextBlock x:Name="Stage" Text="Checking for updates…" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="320"/>
+      </StackPanel>
+    </StackPanel>
+    <ProgressBar x:Name="Bar" Grid.Row="2" Height="6" Minimum="0" Maximum="100" Margin="0,4,0,12"/>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+      <ui:Button x:Name="CopyBtn" Content="Copy details" Visibility="Collapsed" Margin="0,0,8,0" Click="OnCopy"/>
+      <ui:Button x:Name="ExportBtn" Content="Export diagnostics" Visibility="Collapsed" Margin="0,0,8,0" Click="OnExport"/>
+      <ui:Button x:Name="CancelBtn" Content="Cancel" MinWidth="90" Click="OnCancel"/>
+    </StackPanel>
+  </Grid>
+</ui:FluentWindow>

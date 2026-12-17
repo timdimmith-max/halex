@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Halex.App/Halex.App.csproj" />
+    <Project Path="src/Halex.Cli/Halex.Cli.csproj" />
+    <Project Path="src/Halex.Config/Halex.Config.csproj" />
+    <Project Path="src/Halex.Core/Halex.Core.csproj" />
+    <Project Path="src/Halex.Integrations/Halex.Integrations.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Halex.Tests/Halex.Tests.csproj" />
+  </Folder>
+</Solution>

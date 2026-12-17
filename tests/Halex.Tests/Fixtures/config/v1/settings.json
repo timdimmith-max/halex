@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "general": { "language": "en-US", "theme": "dark", "accent": "orange", "closeToTray": false, "trayWhilePlaying": false },
+  "launch": { "showDialog": "whenWorking", "dialogDelayMs": 250, "channel": "LIVE", "channelFallbackToProduction": true, "launchAnywayOnFlagError": true, "strictUri": true },
+  "download": { "maxParallel": 4, "bandwidthLimitKBps": 0, "retryAttempts": 3, "stallSeconds": 15, "packageCacheVersions": 1, "mirrors": ["setup.rbxcdn.com", "setup-aws.rbxcdn.com", "setup-ak.rbxcdn.com"] },
+  "versions": { "keep": 1, "pruneAfterLaunch": true, "trimMemoryWhileIdle": true },
+  "flags": { "enabled": true },
+  "mods": { "enabled": true },
+  "integrations": {
+    "gameInfoLookup": { "enabled": true },
+    "discordRpc": { "enabled": false, "showGameName": true, "showJoinButton": false, "showServerRegion": false, "hidePrivateServers": true },
+    "serverRegionLookup": { "enabled": false },
+    "sessionHistory": { "enabled": false, "maxEntries": 500 },
+    "multiInstance": { "enabled": false, "acknowledgedAt": null }
+  },
+  "registry": { "handleRobloxPlayer": true, "handleRoblox": true, "autoRepair": true },
+  "updates": { "enabled": true, "channel": "stable", "skipVersion": null },
+  "diagnostics": { "logLevel": "Information", "retainDays": 14 },
+  "someFutureSetting": { "keepMe": 1 }
+}

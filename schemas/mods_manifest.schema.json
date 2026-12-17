@@ -1,0 +1,144 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "packs": {
+      "type": "array",
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "disabledFiles": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "packs": {
+            "type": "array",
+            "items": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "priority": {
+                  "type": "integer"
+                },
+                "disabledFiles": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "activeProfile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "applied": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "appliedAt": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "rel": {
+                "type": "string"
+              },
+              "pack": {
+                "type": "string"
+              },
+              "modSha256": {
+                "type": "string"
+              },
+              "origSha256": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "backup": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemaVersion": {
+      "type": "integer"
+    }
+  }
+}

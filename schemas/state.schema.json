@@ -1,0 +1,205 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "currentVersion": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "installedVersions": {
+      "type": "array",
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "guid": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "installedAt": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "lastLaunchedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "lastKnownLatest": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "guid": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "mirrorHealth": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "consecutiveFailures": {
+            "type": "integer"
+          },
+          "cooldownUntil": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ewmaKBps": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "properties": {
+        "registeredAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "backup": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "existed": {
+                "type": "boolean"
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "urlProtocolPresent": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "selfUpdate": {
+      "type": "object",
+      "properties": {
+        "lastCheckAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "etag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastGood": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pendingFrom": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startAttempts": {
+          "type": "integer"
+        }
+      }
+    },
+    "compat": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "disable": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checkedAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "firstRunCompletedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schemaVersion": {
+      "type": "integer"
+    }
+  }
+}

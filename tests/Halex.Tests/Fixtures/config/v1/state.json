@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "currentVersion": "version-0123456789abcdef",
+  "installedVersions": [ { "guid": "version-0123456789abcdef", "channel": "LIVE", "installedAt": "2026-12-17T14:03:22Z", "sizeBytes": 395000000, "lastLaunchedAt": "2026-12-17T14:04:01Z" } ],
+  "lastKnownLatest": { "LIVE": { "guid": "version-0123456789abcdef", "checkedAt": "2026-12-17T14:03:20Z" } },
+  "mirrorHealth": { "setup.rbxcdn.com": { "consecutiveFailures": 0, "cooldownUntil": null, "ewmaKBps": 18400 } },
+  "registry": {
+    "registeredAt": "2026-12-17T14:00:00Z",
+    "exePath": "C:/Users/u/AppData/Local/Halex/App/Halex.exe",
+    "backup": { "roblox-player": { "existed": true, "default": "URL: Roblox Protocol", "urlProtocolPresent": true, "command": "\"C:/other.exe\" -player \"%1\"", "icon": "C:/other.exe" } }
+  },
+  "selfUpdate": { "lastCheckAt": "2026-12-17T14:00:00Z", "etag": null, "lastGood": "0.1.0", "pendingFrom": null, "startAttempts": 0 },
+  "compat": { "disable": ["multiInstance"], "message": "Roblox restricted this.", "checkedAt": "2026-12-17T14:00:00Z" },
+  "firstRunCompletedAt": "2026-12-17T14:00:30Z"
+}
