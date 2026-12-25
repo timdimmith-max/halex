@@ -105,11 +105,11 @@ public class ConfigRegressionTests
         var s = Store(t).Load(); Assert.Equal("LIVE", s.Launch.Channel); Assert.Equal(7, s.Download.MaxParallel); Assert.Equal(["setup.rbxcdn.com"], s.Download.Mirrors);
     }
 
-    [Fact] public async Task ABrieflyLockedFileIsWaitedFor()
+    [Fact] public void ABrieflyLockedFileIsWaitedFor()
     {
         using var t = new TempDir(); var f = t.Combine("settings.json"); File.WriteAllText(f, "{\"download\":{\"maxParallel\":7}}");
-        var hold = File.Open(f, FileMode.Open, FileAccess.Read, FileShare.None); var free = Task.Run(async () => { await Task.Delay(250); hold.Dispose(); });
-        Assert.Equal(7, Store(t).Load().Download.MaxParallel); await free;
+        var hold = File.Open(f, FileMode.Open, FileAccess.Read, FileShare.None); var free = new Thread(() => { Thread.Sleep(250); hold.Dispose(); }); free.Start(); // own thread: a busy CI pool may not run a task in time
+        Assert.Equal(7, Store(t).Load().Download.MaxParallel); free.Join();
     }
 
     [Fact] public void CorruptFileIsRestoredFromTheLastGoodCopy()
