@@ -7,12 +7,12 @@
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <ui:TitleBar Title="Halex">
-      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Assets/halex.png"/></ui:TitleBar.Icon>
+      <ui:TitleBar.Icon><ui:ImageIcon Source="pack://application:,,,/Halex;component/Assets/halex.png"/></ui:TitleBar.Icon>
     </ui:TitleBar>
     <Grid Grid.Row="1" Margin="28,4,28,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="34"/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center">
-        <Image Source="pack://application:,,,/Assets/halex.png" Height="128" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+        <Image Source="pack://application:,,,/Halex;component/Assets/halex.png" Height="128" HorizontalAlignment="Center" Margin="0,0,0,6"/>
         <TextBlock Text="Halex" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,22"/>
         <Border Style="{StaticResource HalexCard}" Padding="20,16">
           <Grid>
@@ -27,17 +27,20 @@
             <ui:Button x:Name="LaunchBtn" Grid.Column="1" Content="Launch" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" MinWidth="110" Click="OnLaunch"/>
           </Grid>
         </Border>
-        <ui:Button Content="Settings" Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" HorizontalAlignment="Center" Margin="0,10,0,0" Click="OnSettings"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+          <ui:Button x:Name="SettingsBtn" Content="Settings" Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" Click="OnSettings"/>
+          <ui:Button x:Name="SafeBtn" Content="Safe launch" Appearance="Transparent" Icon="{ui:SymbolIcon Shield24}" Click="OnSafeLaunch"/>
+        </StackPanel>
       </StackPanel>
-      <StackPanel Grid.Column="2" VerticalAlignment="Center">
-        <TextBlock Text="Status" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,12"/>
+      <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" VerticalAlignment="Center"><StackPanel>
+        <TextBlock x:Name="StatusTitle" Text="Status" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,12"/>
         <StackPanel x:Name="StatusHost"/>
-      </StackPanel>
+      </StackPanel></ScrollViewer>
     </Grid>
     <DockPanel Grid.Row="2" Margin="28,0,28,14">
       <TextBlock x:Name="Footer" DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <ui:Button Content="About" Appearance="Transparent" Click="OnAbout"/>
+        <ui:Button x:Name="AboutBtn" Content="About" Appearance="Transparent" Click="OnAbout"/>
         <ui:Button Content="GitHub" Appearance="Transparent" Click="OnGithub"/>
       </StackPanel>
     </DockPanel>

@@ -62,7 +62,7 @@ public class UriTests
 
     [Theory]
     [InlineData("roblox-player:1+launchmode:play+gameinfo:a&calc+launchtime:1766000000000")]                       // injection chars
-    [InlineData("roblox-player:1+launchmode:play+gameinfo:abc+launchtime:1766000000000+evil:1")]                  // unknown key
+    [InlineData("roblox-player:1+launchmode:play+gameinfo:abc+launchtime:1766000000000+ev il:1")]                 // malformed key
     [InlineData("roblox-player:1+launchmode:play+launchmode:app+gameinfo:abc+launchtime:1766000000000")]          // duplicate
     [InlineData("roblox-player:2+launchmode:play+gameinfo:abc+launchtime:1766000000000")]                         // version token
     [InlineData("roblox-player:1+launchmode:play+gameinfo:abc")]                                                  // missing launchtime
@@ -91,7 +91,7 @@ public class UriTests
         Assert.Equal(42L, r.PlaceId);
         Assert.Equal("roblox://experiences/start?placeId=42&gameInstanceId=abc-123", r.ToArgument(0));
         Assert.Throws<UriException>(() => LaunchRequest.Parse("roblox://evil/start?placeId=42"));
-        Assert.Throws<UriException>(() => LaunchRequest.Parse("roblox://experiences/start?placeId=42&x=1"));
+        Assert.Equal("roblox://experiences/start?placeId=42", LaunchRequest.Parse("roblox://experiences/start?placeId=42&x=1").ToArgument(0)); // unknown: left out, not fatal
         Assert.Throws<UriException>(() => LaunchRequest.Parse("roblox://experiences/start?placeId=4 2"));
     }
 

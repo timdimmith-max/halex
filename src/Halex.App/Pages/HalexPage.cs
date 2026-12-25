@@ -17,7 +17,7 @@ internal sealed class HalexPage : UserControl
         Content = Ui.Page("Halex", "Configure options related to Halex's behaviour itself.", out _body);
         var s = h.Settings;
         _body.Children.Add(Ui.Section("Updates")); _body.Children.Add(_update);
-        _body.Children.Add(Ui.Toggle("Automatically update Halex", "Halex checks for a new version when it starts and installs it quietly when it next closes. Updates are verified with a signature before use.", s.Updates.Enabled, v => { s.Updates.Enabled = v; h.SaveSettings(); }));
+        _body.Children.Add(Ui.Toggle("Automatically update Halex", "Halex checks at most every 6 hours, when you start it or join a game, and installs a new version when it closes. Updates are verified with a signature before use. Turning this off also stops safety notices.", s.Updates.Enabled, v => { s.Updates.Enabled = v; h.SaveSettings(); }));
         _body.Children.Add(Ui.Section("Privacy"));
         _body.Children.Add(Ui.Card("No telemetry", "Halex doesn't send analytics. The only addresses it contacts are Roblox's own servers, GitHub for updates, and optional integrations you turn on."));
         _body.Children.Add(Ui.Section("Diagnostics"));
@@ -27,7 +27,16 @@ internal sealed class HalexPage : UserControl
                 var d = new Microsoft.Win32.SaveFileDialog { FileName = "halex-diagnostics.zip", Filter = "Zip|*.zip" }; if (d.ShowDialog() != true) return;
                 var r = Diagnostics.Export(h.Paths, d.FileName, AppHost.Version, new VersionStore(h.Paths).List());
                 Ui.Info($"Saved {r.Files} files with {r.Redactions} redaction(s). Review the zip before sharing.");
-            }, true), ("Open logs", () => { Directory.CreateDirectory(h.Paths.Logs); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(h.Paths.Logs) { UseShellExecute = true })?.Dispose(); }, false)));
+            }, true), ("Open logs", () => Ui.Open(h.Paths.Logs), false)));
+
+        _body.Children.Add(Ui.Section("Setup"));
+        _body.Children.Add(Ui.Action("Import from Bloxstrap", "Copies FastFlags, content mods and the Discord switch from Bloxstrap or a fork installed in its folder.", "Import…", () =>
+        {
+            if (BloxstrapImport.Scan(BloxstrapImport.DefaultDir) is not { } f) { Ui.Info("No Bloxstrap setup found on this PC."); return; }
+            if (!Ui.Confirm($"Found {f.Flags.Count} FastFlags and {f.ModFiles.Count} mod files." + (f.SkippedFlags > 0 ? $"\n{f.SkippedFlags} invalid flags are left out." : "") + "\n\nFlags you already set in Halex are kept.", "Import")) return;
+            BloxstrapImport.Apply(f, h); Ui.Info("Imported. It applies the next time you launch.");
+        }));
+        _body.Children.Add(Ui.Action("Welcome screen", "Go through the first-start choices again.", "Open", () => new WelcomeWindow(h, leader) { Owner = Window.GetWindow(this) }.ShowDialog()));
 
         _body.Children.Add(Ui.Advanced(
             Ui.Choice("Update channel", "stable only gets finished releases; prerelease also gets test builds.", ["stable", "prerelease"], s.Updates.Channel, v => { s.Updates.Channel = v; h.SaveSettings(); }),
@@ -36,12 +45,11 @@ internal sealed class HalexPage : UserControl
             Ui.Action("Reset all settings", "Back to Halex's defaults. Flags, mods and profiles are not touched.", "Reset", () =>
             {
                 if (!Ui.Confirm("Reset every setting to Halex's defaults? Flags, mods and profiles are not touched.", "Reset")) return;
-                h.SettingsStore.Value = new Settings(); h.SaveSettings(); Content = new HalexPage(h, leader).Content;
+                h.SettingsStore.Value = new Settings(); h.SaveSettings(); Appearance.Apply(h.Settings.General); L.Load(h.Settings.General.Language); leader.RefreshTray(); leader.Reopen("Halex");
             })));
 
-        leader.Updates.Changed += OnChanged; Unloaded += (_, _) => leader.Updates.Changed -= OnChanged;
+        Loaded += (_, _) => { leader.Updates.Changed += OnChanged; Render(); }; Unloaded += (_, _) => leader.Updates.Changed -= OnChanged;
         Render();
-        _ = leader.Updates.CheckAsync(force: false);
     }
 
     private void OnChanged() => Dispatcher.InvokeAsync(Render);
@@ -55,7 +63,7 @@ internal sealed class HalexPage : UserControl
             UpdateState.Checking => "Checking for updates…",
             UpdateState.UpToDate => "You're up to date.",
             UpdateState.Available => $"Version {u.Latest!.Version} is available.",
-            UpdateState.Downloading => $"Downloading and verifying {u.Latest!.Version}…",
+            UpdateState.Downloading => $"Downloading and verifying {u.Latest!.Version}… {u.Progress:P0}",
             UpdateState.Ready => $"Version {u.Latest!.Version} is verified and ready.",
             UpdateState.Failed => u.Error,
             _ => "Not checked yet.",
@@ -70,7 +78,7 @@ internal sealed class HalexPage : UserControl
             case UpdateState.Available: sp.Children.Add(Ui.Btn("Download", async () => await u.DownloadAsync(), true)); sp.Children.Add(Ui.Btn("Skip this version", u.SkipThisVersion)); break;
             case UpdateState.Ready: sp.Children.Add(Ui.Btn("Restart to update", _leader.RestartForUpdate, true)); break;
             case UpdateState.Checking or UpdateState.Downloading or UpdateState.NotConfigured: break;
-            default: sp.Children.Add(Ui.Btn("Check now", async () => await u.CheckAsync(force: true))); break;
+            default: sp.Children.Add(Ui.Btn("Check now", async () => await u.CheckAsync(force: true, download: true))); break;
         }
         return sp;
     }

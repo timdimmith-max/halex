@@ -149,10 +149,10 @@ public class FlagTests
 
     [Fact] public void PresetApplyUnapplyKeepsUserFlags()
     {
-        var f = new FlagsFile(); var p = Presets.All.First(x => x.Id == "unlock-fps");
-        Presets.Apply(f, p); Assert.Equal("preset:unlock-fps", f.Flags["DFIntTaskSchedulerTargetFps"].Source);
-        f.Flags["DFIntTaskSchedulerTargetFps"].Source = "user"; // user took ownership
-        Presets.Unapply(f, p); Assert.True(f.Flags.ContainsKey("DFIntTaskSchedulerTargetFps"));
+        var f = new FlagsFile(); var p = Presets.All.First(x => x.Id == "vulkan");
+        Presets.Apply(f, p); Assert.Equal("preset:vulkan", f.Flags["FFlagDebugGraphicsPreferVulkan"].Source);
+        f.Flags["FFlagDebugGraphicsPreferVulkan"].Source = "user"; // user took ownership
+        Presets.Unapply(f, p); Assert.True(f.Flags.ContainsKey("FFlagDebugGraphicsPreferVulkan"));
         Presets.Apply(f, Presets.All.First(x => x.Id == "d3d11")); Presets.Unapply(f, Presets.All.First(x => x.Id == "d3d11"));
         Assert.False(f.Flags.ContainsKey("FFlagDebugGraphicsPreferD3D11"));
     }
@@ -242,6 +242,7 @@ public class CanaryTests
     }
 }
 
+[Collection("sandbox")]
 public class SandboxTests
 {
     [Fact] public void NonDefaultRootNeverTouchesRealHandlers()

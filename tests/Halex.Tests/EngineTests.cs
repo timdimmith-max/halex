@@ -235,7 +235,7 @@ public class PipelineE2ETests
     [Fact] public async Task CleanMachineInstallsWritesFlagsAppliesModsAndLaunches()
     {
         using var t = new TempDir(); using var cdn = new FakeCdn(); var cx = Cx(t, cdn);
-        Presets.Apply(cx.Flags, Presets.All.First(p => p.Id == "unlock-fps"));
+        Presets.Apply(cx.Flags, Presets.All.First(p => p.Id == "d3d11"));
         Directory.CreateDirectory(Path.Combine(cx.Paths.Mods, "cool", "content", "sounds"));
         File.WriteAllText(Path.Combine(cx.Paths.Mods, "cool", "content", "sounds", "ouch.ogg"), "MOD");
         var m = new ModEngine(cx.Paths, cx.Mods, () => { }); m.SyncPacks(); cx.Mods.Packs[0].Enabled = true;
@@ -244,7 +244,7 @@ public class PipelineE2ETests
         using var p = o.Player; Assert.True(p.WaitForExit(5000));
         var dir = cx.Paths.Version(FakeCdn.Guid);
         Assert.Equal(FakeCdn.Guid, o.VersionGuid);
-        Assert.Contains("\"DFIntTaskSchedulerTargetFps\": \"240\"", File.ReadAllText(FlagWriter.PathFor(dir)));
+        Assert.Contains("\"FFlagDebugGraphicsPreferD3D11\": \"True\"", File.ReadAllText(FlagWriter.PathFor(dir)));
         Assert.Equal("MOD", File.ReadAllText(Path.Combine(dir, "content", "sounds", "ouch.ogg")));
         Assert.Equal(FakeCdn.Guid, cx.State.CurrentVersion);
 

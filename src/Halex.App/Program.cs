@@ -17,18 +17,26 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        var host = AppHost.Create();
+        AppHost host;
+        try { host = AppHost.Create(); }
+        catch (Exception e)
+        {
+            // no settings, no log: most likely right after an update that can't read the old files. Go back if we can, otherwise say so.
+            var exe = Environment.ProcessPath!;
+            try { if (SelfUpdater.Rollback(exe)) { Restart(); return 1; } } catch (Exception io) when (io is IOException or UnauthorizedAccessException) { }
+            if (!args.Contains("--quiet")) MessageBox.Show($"Halex couldn't read its settings and will close.\n\n{Redactor.Scrub(e.Message)}\n\nFolder: {Paths.Default.Config}", "Halex");
+            return 1;
+        }
         try
         {
+            if (args.Contains("--uninstall-check")) return ProcessProbe.PlayerRunningIn(host.Paths.Versions) ? 1 : 0;
             if (args.Contains("--uninstall")) return Headless.Uninstall(host, args.Contains("--purge"), args.Contains("--keep-files"), args.Contains("--quiet"));
             if (args.Contains("--install-handlers")) { host.RegisterAll(); return 0; }
             if (args.Contains("--repair-handlers")) return host.RepairHandlers() >= 0 ? 0 : 1;
             if (args is [.., "--export-diagnostics", var path]) return Headless.Export(host, path);
-            if (args is [.., "--self-update-finish", var pid] && int.TryParse(pid, out var p)) { SelfUpdater.FinishUpdate(Environment.ProcessPath!, p); args = []; }
+            if (args is [.., "--self-update-finish", var pid] && int.TryParse(pid, out var p)) { SelfUpdater.WaitForOld(p); args = []; }
 
-            if (host.State.SelfUpdate.PendingFrom is not null && host.RollbackIfUpdateFailed(crashed: false)) { Restart(); return 0; }
-            if (host.State.SelfUpdate.PendingFrom is null) { try { File.Delete(Environment.ProcessPath + ".old"); } catch (IOException) { } catch (UnauthorizedAccessException) { } } // left by a swap; kept while a new build is unproven
-
+            L.Load(host.Settings.General.Language);
             var launch = args.FirstOrDefault(a => a.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase) || a.StartsWith("roblox://", StringComparison.OrdinalIgnoreCase));
             var coord = Coordinator.Acquire(host.CoordSuffix);
             if (!coord.IsLeader)
@@ -36,8 +44,12 @@ internal static class Program
                 var msg = launch is not null ? new PipeMessage(PipeCmd.Launch, launch) : new PipeMessage(PipeCmd.ShowUi);
                 if (Coordinator.SendAsync(msg, host.CoordSuffix).GetAwaiter().GetResult()) return 0;
                 Thread.Sleep(250); coord = Coordinator.Acquire(host.CoordSuffix); // the leader may have just finished: take over instead of failing
-                if (!coord.IsLeader) { System.Windows.MessageBox.Show("Halex is busy or not responding. Try again in a moment.", "Halex"); return 1; }
+                if (!coord.IsLeader) { System.Windows.MessageBox.Show(L.T("Halex is busy or not responding. Try again in a moment."), "Halex"); return 1; }
             }
+
+            // Only the leader counts start attempts: a second process handing over its link says nothing about this build's health.
+            if (host.State.SelfUpdate.PendingFrom is not null && host.RollbackIfUpdateFailed(crashed: false)) { coord.Dispose(); Restart(); return 0; }
+            if (host.State.SelfUpdate.PendingFrom is null) { try { File.Delete(Environment.ProcessPath + ".old"); } catch (IOException) { } catch (UnauthorizedAccessException) { } } // left by a swap; kept while a new build is unproven
 
             // Direct play: no window, no Fluent/WPF start-up unless real work shows up (a download) or something fails.
             Handoff? handoff = null;
@@ -45,7 +57,7 @@ internal static class Program
             {
                 host.PrefetchVersion();
                 handoff = FastPath.Run(host, coord, launch, args.Contains("--safe"));
-                if (handoff is null) { host.MarkHealthy(); coord.Dispose(); Log.CloseAndFlush(); return 0; }
+                if (handoff is null) { coord.Dispose(); Log.CloseAndFlush(); return 0; }
             }
             else if (launch is not null) host.PrefetchVersion(); // network round-trip overlaps WPF start-up
 
@@ -53,7 +65,15 @@ internal static class Program
             app.InitializeComponent();
             var leader = new Leader(host, app, coord);
             app.Startup += (_, _) => leader.Start(args, handoff);
-            app.DispatcherUnhandledException += (_, e) => { Log.Error(e.Exception, "unhandled UI exception"); e.Handled = true; };
+            var telling = false;
+            app.DispatcherUnhandledException += (_, e) =>
+            {
+                Log.Error(e.Exception, "unhandled UI exception");
+                if (host.State.SelfUpdate.PendingFrom is not null) return; // a fresh update that can't even draw: let it crash into the rollback below
+                e.Handled = true;
+                if (telling) return;
+                telling = true; try { Ui.Info(L.T("Something went wrong. Halex keeps running, but the last action may not have worked.") + "\n\n" + Redactor.Scrub(e.Exception.Message)); } finally { telling = false; }
+            };
             return app.Run();
         }
         catch (Exception e)

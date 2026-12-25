@@ -28,7 +28,7 @@
   <!-- Left navigation entry: icon + label, accent bar when selected (like the reference settings window) -->
   <Style x:Key="HalexNavItem" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/><Setter Property="Height" Value="40"/>
-    <Setter Property="Margin" Value="0,1"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Margin" Value="0,1"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">

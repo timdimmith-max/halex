@@ -30,9 +30,10 @@ public static class Zips
 /// <summary>Tiny in-process HTTP server (loopback) with Range support and scripted failures.</summary>
 public sealed class TestServer : IDisposable
 {
-    private readonly HttpListener _l = new();
+    private readonly HttpListener _l;
     public Dictionary<string, byte[]> Files { get; } = [];
     public Func<HttpListenerRequest, int?>? Fault { get; set; } // return status code to force a failure
+    public Func<HttpListenerRequest, string?>? Redirect { get; set; } // return a URL to answer 302
     public Func<string, byte[], byte[]>? Corrupt { get; set; }
     public int Requests;
     public TimeSpan Delay { get; set; }
@@ -45,7 +46,8 @@ public sealed class TestServer : IDisposable
     {
         for (var port = 20000 + Random.Shared.Next(20000); ; port++)
         {
-            try { _l.Prefixes.Clear(); _l.Prefixes.Add($"http://127.0.0.1:{port}/"); _l.Start(); Base = new($"http://127.0.0.1:{port}/"); break; }
+            var l = new HttpListener(); // a listener whose Start fails (port taken) is disposed: use a fresh one per try
+            try { l.Prefixes.Add($"http://127.0.0.1:{port}/"); l.Start(); _l = l; Base = new($"http://127.0.0.1:{port}/"); break; }
             catch (HttpListenerException) { }
         }
         _ = Task.Run(Loop);
@@ -74,6 +76,7 @@ public sealed class TestServer : IDisposable
         {
             if (Delay > TimeSpan.Zero) Thread.Sleep(Delay);
             if (Fault?.Invoke(c.Request) is { } code) { c.Response.StatusCode = code; c.Response.Close(); return; }
+            if (Redirect?.Invoke(c.Request) is { } to) { c.Response.Redirect(to); c.Response.Close(); return; }
             var path = c.Request.Url!.AbsolutePath.TrimStart('/');
             if (!Files.TryGetValue(path, out var data)) { c.Response.StatusCode = 404; c.Response.Close(); return; }
             if (Corrupt is not null) data = Corrupt(path, data);

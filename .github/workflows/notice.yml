@@ -1,0 +1,18 @@
+name: publish-notice
+# Emergency switch: edit compat.json on main, then run this by hand. It signs the file and attaches it to the latest release,
+# so every Halex picks it up at its next update check, without a new version. See docs/IMPLEMENTATION_NOTES.md.
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  notice:
+    runs-on: windows-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet run --project src/Halex.Cli -c Release -- sign compat.json
+        env: { HALEX_SIGNING_KEY: '${{ secrets.HALEX_SIGNING_KEY }}' }
+      - shell: pwsh
+        run: gh release upload (gh release view --json tagName -q .tagName) compat.json compat.json.sig --clobber
+        env: { GH_TOKEN: '${{ github.token }}' }

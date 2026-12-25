@@ -25,6 +25,18 @@ public static partial class FlagValidator
     public static readonly string[][] ConflictGroups =
         [["FFlagDebugGraphicsPreferD3D11", "FFlagDebugGraphicsPreferVulkan", "FFlagDebugGraphicsPreferOpenGL"]];
 
+    /// <summary>
+    /// Flags the Roblox client accepts from ClientAppSettings.json; everything else is silently ignored.
+    /// Source: devforum.roblox.com/t/3966569 (read 2026-12-25). Roblox can change this list at any time.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Allowlist = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "DFIntCSGLevelOfDetailSwitchingDistance", "DFIntCSGLevelOfDetailSwitchingDistanceL12", "DFIntCSGLevelOfDetailSwitchingDistanceL23", "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+        "FFlagHandleAltEnterFullscreenManually", "DFFlagTextureQualityOverrideEnabled", "DFIntTextureQualityOverride", "FIntDebugForceMSAASamples", "DFFlagDisableDPIScale",
+        "FFlagDebugGraphicsPreferD3D11", "FFlagDebugSkyGray", "DFFlagDebugPauseVoxelizer", "DFIntDebugFRMQualityLevelOverride", "FIntFRMMaxGrassDistance", "FIntFRMMinGrassDistance",
+        "FFlagDebugGraphicsPreferVulkan", "FFlagDebugGraphicsPreferOpenGL", "FIntGrassMovementReducedMotionFactor",
+    };
+
     public static char? KindOf(string name)
     {
         foreach (var (p, k) in Prefixes) if (name.StartsWith(p, StringComparison.Ordinal)) return k;
@@ -96,8 +108,6 @@ public static class Presets
 {
     public static readonly IReadOnlyList<Preset> All =
     [
-        new("unlock-fps", "Unlock FPS cap", "Raises the task scheduler FPS target.", "safe",
-            new Dictionary<string, object> { ["DFIntTaskSchedulerTargetFps"] = 240L }),
         new("d3d11", "Prefer Direct3D 11", "Forces the D3D11 renderer.", "safe",
             new Dictionary<string, object> { ["FFlagDebugGraphicsPreferD3D11"] = true }),
         new("vulkan", "Prefer Vulkan", "Forces the Vulkan renderer. Conflicts with D3D11.", "moderate",
@@ -130,6 +140,7 @@ public static class ProfileResolver
     /// <summary>
     /// Layers, lowest to highest: engine settings → user flags → the one matching per-game profile.
     /// Exactly one profile applies: highest priority, ties → smallest id. Returns every effective flag with where it came from.
+    /// If two layers pick conflicting flags (e.g. different renderers), the higher layer's choice wins and the lower one is dropped.
     /// </summary>
     public static IReadOnlyList<FlagSource> Explain(FlagsFile baseFlags, IEnumerable<Profile> profiles, long? placeId, bool includeEngine = true)
     {
@@ -137,13 +148,20 @@ public static class ProfileResolver
             ? profiles.Where(x => x.Enabled && x.Match.PlaceIds.Contains(id))
                       .OrderByDescending(x => x.Priority).ThenBy(x => x.Id, StringComparer.Ordinal).FirstOrDefault()
             : null;
-        var merged = new Dictionary<string, (JsonNode? V, string Src)>(StringComparer.Ordinal);
-        if (includeEngine) foreach (var (k, v) in baseFlags.Engine.Compile()) merged[k] = (v, "engine");
-        foreach (var (k, v) in baseFlags.Flags.Where(kv => kv.Value.Enabled)) merged[k] = (v.Value, v.Source);
+        var merged = new Dictionary<string, (JsonNode? V, string Src, int Layer)>(StringComparer.Ordinal);
+        if (includeEngine) foreach (var (k, v) in baseFlags.Engine.Compile()) merged[k] = (v, "engine", 0);
+        foreach (var (k, v) in baseFlags.Flags.Where(kv => kv.Value.Enabled && kv.Value.Value is JsonValue)) merged[k] = (v.Value, v.Source, 1);
         if (p is not null)
         {
             foreach (var r in p.Removals) merged.Remove(r);
-            foreach (var (k, v) in p.Overrides) { if (v.Enabled) merged[k] = (v.Value, "profile:" + p.Id); else merged.Remove(k); }
+            foreach (var (k, v) in p.Overrides) { if (v.Enabled && v.Value is JsonValue) merged[k] = (v.Value, "profile:" + p.Id, 2); else merged.Remove(k); }
+        }
+        foreach (var g in FlagValidator.ConflictGroups)
+        {
+            var on = g.Where(n => merged.TryGetValue(n, out var m) && FlagValidator.IsTrue(m.V)).ToList();
+            if (on.Count < 2) continue;
+            var top = on.Max(n => merged[n].Layer);
+            foreach (var n in on.Where(n => merged[n].Layer < top)) merged.Remove(n);
         }
         return merged.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => new FlagSource(kv.Key, FlagWireFormat.ToWire(kv.Value.V), kv.Value.Src)).ToList();
     }

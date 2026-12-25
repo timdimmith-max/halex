@@ -12,7 +12,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _gate = new(1, 1); // one install/launch pipeline at a time; the cross-process file lock covers other Halex instances
     private readonly List<Process> _players = [];
-    private int _active;
+    private int _active, _watching;
+    private DateTime _lastManualLaunch;
     private bool _quitting;
     private HomeWindow? _home;
     private SettingsWindow? _settings;
@@ -21,6 +22,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     public UpdateService Updates { get; } = new(host);
     public MultiInstanceHold? Hold { get; private set; }
     public IPresenceService? Presence { get; private set; }
+    /// <summary>Roblox logs already followed by a running watcher, so two games never share one.</summary>
+    public HashSet<string> ClaimedLogs { get; } = new(StringComparer.OrdinalIgnoreCase);
     public event Action? StateChanged;
 
     public void NotifyChanged() => StateChanged?.Invoke();
@@ -30,7 +33,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
 
     public void Start(string[] args, Handoff? handoff)
     {
-        Appearance.Apply(host.Settings.General);
+        Appearance.Apply(host.Settings.General); L.Load(host.Settings.General.Language);
+        Updates.Changed += () => { if (!Updates.Busy) app.Dispatcher.InvokeAsync(ExitIfIdle); }; // we may have stayed open only to finish it
         _ = coord.ServeAsync(m => app.Dispatcher.InvokeAsync(() => Handle(m)).Task, _cts.Token);
         host.RepairHandlers(); // spec: repair on next Halex start, no resident watcher
 
@@ -40,8 +44,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
         else if (args.Contains("--splash-demo")) new LaunchDialog().Show();
         else ShowHome();
 
-        _ = Updates.CheckAsync(force: false, download: host.Settings.Updates.Enabled);
-        _ = Task.Delay(TimeSpan.FromSeconds(15)).ContinueWith(_ => host.MarkHealthy()); // survived start-up: an update is proven good
+        _ = Updates.CheckAsync(force: false, download: true, background: launch is not null);
+        _ = Task.Delay(TimeSpan.FromSeconds(15)).ContinueWith(_ => { if (!_exiting) host.MarkHealthy(); }); // survived start-up: an update is proven good
     }
 
     // ---------------- messages & windows ----------------
@@ -62,6 +66,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
             _home = new HomeWindow(host, this);
             _home.Closed += (_, _) => { _home = null; RefreshTray(); ExitIfIdle(); TrimIfIdle(); };
             _home.Show();
+            if (host.State.FirstRunCompletedAt is null) app.Dispatcher.InvokeAsync(() => { if (_home is not null) new WelcomeWindow(host, this) { Owner = _home }.ShowDialog(); });
         }
         else { if (!_home.IsVisible) _home.Show(); if (_home.WindowState == WindowState.Minimized) _home.WindowState = WindowState.Normal; _home.Activate(); }
         RefreshTray();
@@ -71,15 +76,30 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     {
         if (_settings is null)
         {
-            _settings = new SettingsWindow(host, this, page);
-            _settings.Closed += (_, _) => { _settings = null; ExitIfIdle(); TrimIfIdle(); };
+            var w = _settings = new SettingsWindow(host, this, page);
+            w.Closed += (_, _) => { if (_settings == w) _settings = null; ExitIfIdle(); TrimIfIdle(); };
             _settings.Show();
         }
         else { if (page is not null) _settings.Go(page); if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal; _settings.Activate(); }
     }
 
+    /// <summary>Rebuild open windows after the language changed.</summary>
+    public void Reopen(string page)
+    {
+        var s = _settings; _settings = null; ShowSettings(page); s?.Close();
+        _home?.Localize(); NotifyChanged();
+    }
+
     // ---------------- launching ----------------
-    public Task LaunchRoblox() => RunLaunch($"roblox-player:1+launchmode:app+launchtime:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}+robloxLocale:en_us+gameLocale:en_us", false);
+    /// <summary>Launch button and tray. Ignores a second click while the first is still starting (a double-click used to open two games).</summary>
+    public Task LaunchRoblox(bool safe = false)
+    {
+        if (_gate.CurrentCount == 0 || DateTime.UtcNow - _lastManualLaunch < TimeSpan.FromSeconds(4)) return Task.CompletedTask;
+        _lastManualLaunch = DateTime.UtcNow;
+        return RunLaunch(AppLink(), safe);
+    }
+
+    private static string AppLink() => $"roblox-player:1+launchmode:app+launchtime:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}+robloxLocale:en_us+gameLocale:en_us";
 
     public async Task RunLaunch(string arg, bool safe)
     {
@@ -97,7 +117,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
         try
         {
             if (!h.Pipeline.IsCompleted) { dlg = new LaunchDialog(); dlg.Attach(h.Hub); dlg.Cancelled += h.Cts.Cancel; dlg.Show(); }
-            try { (await h.Pipeline).Player.Dispose(); }
+            Task chores = Task.CompletedTask;
+            try { var o = await h.Pipeline; chores = o.Housekeeping; o.Player.Dispose(); }
             catch (OperationCanceledException) { Log.Information("Launch cancelled by user"); }
             catch (Exception e)
             {
@@ -105,8 +126,9 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
                 dlg ??= new LaunchDialog(); if (!dlg.IsVisible) dlg.Show();
                 await dlg.ShowErrorAsync(e);
             }
-            dlg?.Close();
+            dlg?.Finish();
             foreach (var m in h.Pending) await Handle(m);
+            await chores;
         }
         catch (Exception e) { Log.Error(e, "handoff failed"); }
         finally { Interlocked.Decrement(ref _active); ExitIfIdle(); }
@@ -130,10 +152,11 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
         else { _tray?.Dispose(); _tray = null; ExitIfIdle(); }
     }
 
-    public void BeginWatch() => Interlocked.Increment(ref _active);
-    public void EndWatch() { if (Interlocked.Decrement(ref _active) == 0) { Hold?.Dispose(); Hold = null; Presence?.Dispose(); Presence = null; } ExitIfIdle(); }
+    public void BeginWatch() => _watching++;
+    public void EndWatch() { if (--_watching == 0) { Hold?.Dispose(); Hold = null; Presence?.Dispose(); Presence = null; ClaimedLogs.Clear(); } }
 
-    public MultiInstanceHold? EnsureHold() => Hold ??= new MultiInstanceHold();
+    /// <summary>Tries again if an earlier attempt failed because Roblox was already open.</summary>
+    public MultiInstanceHold EnsureHold() => Hold is { Held: true } h ? h : Hold = new MultiInstanceHold();
     public IPresenceService? EnsurePresence() => Presence ??= PresenceService.Available(AppHost.DiscordAppId) ? new PresenceService(AppHost.DiscordAppId) : null;
 
     /// <summary>Hand memory back to Windows while Halex only waits on a game (no window open).</summary>
@@ -144,7 +167,8 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     }
 
     // ---------------- exit & update ----------------
-    public void Quit() { _quitting = true; CloseRoblox(); _home?.Close(); _settings?.Close(); _tray?.Dispose(); _tray = null; ExitNow(); }
+    /// <summary>Closes Halex only. A running game keeps running.</summary>
+    public void Quit() { _quitting = true; _home?.Close(); _settings?.Close(); _tray?.Dispose(); _tray = null; ExitNow(); }
 
     public void RestartForUpdate()
     {
@@ -154,14 +178,14 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
 
     private void ExitIfIdle()
     {
-        if (_home is null && _settings is null && _tray is null && Volatile.Read(ref _active) == 0) ExitNow();
+        if (_home is null && _settings is null && _tray is null && Volatile.Read(ref _active) == 0 && !Updates.Busy) ExitNow();
     }
 
     private bool _exiting;
     private void ExitNow(bool applyUpdate = true)
     {
         if (_exiting) return; _exiting = true;
-        if (applyUpdate) Updates.ApplyOnExit(); // quietly stage a verified update for the next start
+        if (applyUpdate) { host.MarkHealthy(); Updates.ApplyOnExit(); } // a clean exit proves this build; then put a verified update in place for the next start
         _cts.Cancel(); coord.Dispose(); Log.CloseAndFlush();
         app.Dispatcher.BeginInvoke(new Action(() => app.Shutdown()));
     }

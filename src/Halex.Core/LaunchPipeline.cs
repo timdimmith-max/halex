@@ -4,7 +4,8 @@ using Serilog;
 
 namespace Halex.Core;
 
-public sealed record LaunchOutcome(Process Player, string VersionGuid, IReadOnlyList<string> Notices);
+/// <param name="Housekeeping">background pruning of old versions and caches; a process that exits right after launching must wait for it</param>
+public sealed record LaunchOutcome(Process Player, string VersionGuid, IReadOnlyList<string> Notices, Task Housekeeping);
 
 /// <summary>Everything the pipeline reads/writes. App and CLI build one of these from their ConfigStores.</summary>
 public sealed class LaunchContext
@@ -24,6 +25,8 @@ public sealed class LaunchContext
     public RetryPolicy? Retry { get; init; }
     /// <summary>Version lookup started while the app was still starting (hides ~250 ms of network latency). Used once if present.</summary>
     public Task<ResolvedVersion>? Prefetched { get; init; }
+    /// <summary>Re-reads the signed notice; it may tell us where a brand-new Roblox package goes.</summary>
+    public Func<CancellationToken, Task>? RefreshCompat { get; init; }
 }
 
 /// <summary>ARCHITECTURE §5 stages 6–15 as one headless, cancellable pipeline.</summary>
@@ -41,9 +44,9 @@ public static class LaunchPipeline
         var mods = new ModEngine(cx.Paths, cx.Mods, cx.SaveMods, hashes);
         try
         {
-            // 13: flags (safe mode = vanilla: remove file)
+            // 13: flags (safe mode = vanilla: remove file). What will really be written is validated: disabled flags don't matter, profiles do.
             var wire = safe || !s.Flags.Enabled || Off("flags") ? new() : ProfileResolver.Resolve(cx.Flags, cx.Profiles, req.PlaceId);
-            var errors = safe || Off("flags") ? [] : FlagValidator.ValidateAll(cx.Flags.Flags).Where(i => i.Severity == Severity.Error).ToList();
+            var errors = FlagValidator.ValidateAll(wire.ToDictionary(kv => kv.Key, kv => new FlagEntry { Value = kv.Value })).Where(i => i.Severity == Severity.Error).ToList();
             if (errors.Count > 0 && !s.Launch.LaunchAnywayOnFlagError) throw new HalexException("HLX-FLG-001", $"{errors.Count} invalid flag(s)");
             if (errors.Count > 0) { notices.Add($"{errors.Count} invalid flag(s) skipped"); wire = new SortedDictionary<string, string>(wire.Where(kv => errors.All(e => e.Flag != kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value), StringComparer.Ordinal); }
             FlagWriter.Write(dir, wire);
@@ -54,20 +57,24 @@ public static class LaunchPipeline
             foreach (var w in rep.Warnings) notices.Add("mod: " + w);
             Log.Information("Mods applied={A} reverted={R} unchanged={U} warnings={W}", rep.Applied, rep.Reverted, rep.Unchanged, rep.Warnings.Count);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             Log.Warning(e, "Flag/mod stage failed; launching anyway");
             notices.Add("custom flags/mods could not be applied: " + e.Message);
         }
 
         var player = PlayerLauncher.Launch(cx.Paths, guid, req);
-        var iv = cx.State.InstalledVersions.FirstOrDefault(v => v.Guid == guid);
-        if (iv is not null) iv.LastLaunchedAt = DateTime.UtcNow.ToString("o");
-        cx.State.CurrentVersion = guid; cx.SaveState();
+        if (req.Dropped.Count > 0) Log.Information("Link fields left out: {F}", string.Join(", ", req.Dropped));
+        lock (cx.State)
+        {
+            var iv = cx.State.InstalledVersions.FirstOrDefault(v => v.Guid == guid);
+            if (iv is not null) iv.LastLaunchedAt = DateTime.UtcNow.ToString("o");
+            cx.State.CurrentVersion = guid; cx.State.LastNotices = [.. notices];
+        }
+        cx.SaveState();
         Log.Information("Player started pid={Pid} version={V} request={R}", player.Id, guid, req);
 
-        if (s.Versions.PruneAfterLaunch) _ = Task.Run(() => PruneAfter(cx, store, guid));
-        return new(player, guid, notices);
+        return new(player, guid, notices, s.Versions.PruneAfterLaunch ? Task.Run(() => PruneAfter(cx, store, guid)) : Task.CompletedTask);
     }
 
     private static async Task<string> EnsureInstalledAsync(LaunchContext cx, VersionStore store, IProgress<InstallProgress>? progress, List<string> notices, CancellationToken ct)
@@ -81,7 +88,7 @@ public static class LaunchPipeline
             var r = cx.Prefetched is { } pre ? await pre.WaitAsync(ct) : await resolver.ResolveAsync(channel, s.Launch.ChannelFallbackToProduction, ct);
             guid = r.Guid; channel = r.Channel;
             if (r.FromFallbackChannel) notices.Add($"channel '{s.Launch.Channel}' unavailable; using LIVE");
-            cx.State.LastKnownLatest[channel] = new() { Guid = guid, CheckedAt = DateTime.UtcNow.ToString("o") };
+            lock (cx.State) cx.State.LastKnownLatest[channel] = new() { Guid = guid, CheckedAt = DateTime.UtcNow.ToString("o") };
         }
         catch (DownloadException e)
         {
@@ -106,16 +113,28 @@ public static class LaunchPipeline
         var records = PackageManifest.Parse(text);
         try { Directory.CreateDirectory(ManifestDir(cx.Paths)); File.WriteAllText(Path.Combine(ManifestDir(cx.Paths), guid + ".txt"), text); } catch (IOException) { } // lets cache pruning know which zips a version needs
 
-        var installer = new Installer(cx.Paths, store, new PackageCache(Path.Combine(cx.Paths.Cache, "Packages")), dl);
-        var did = await installer.InstallAsync(guid, prefix, records, s.Download.MaxParallel, progress, ct);
-        foreach (var (host, h) in selector.Snapshot()) cx.State.MirrorHealth[host] = h; // persisted: next launch starts with the fastest mirror
-        cx.SaveState();
-        if (did || cx.State.InstalledVersions.All(v => v.Guid != guid))
+        // test CDNs (MirrorOverride) serve fake packages; a client from the real one must be signed by Roblox
+        Func<string, bool>? trusted = cx.MirrorOverride is null ? f => Authenticode.SignedBy(f, "Roblox Corporation") : null;
+        Task<bool> Install() => new Installer(cx.Paths, store, new PackageCache(Path.Combine(cx.Paths.Cache, "Packages")), dl, cx.State.Compat?.Packages, trusted)
+            .InstallAsync(guid, prefix, records, s.Download.MaxParallel, progress, ct);
+        bool did;
+        try { did = await Install(); }
+        catch (UnknownPackageException e) when (cx.RefreshCompat is not null)
         {
-            cx.State.InstalledVersions.RemoveAll(v => v.Guid == guid);
-            cx.State.InstalledVersions.Add(new() { Guid = guid, Channel = channel, InstalledAt = DateTime.UtcNow.ToString("o"), SizeBytes = records.Sum(r => r.Size) });
-            cx.SaveState();
+            Log.Warning("{E}; looking for an updated package list", e.Message);
+            await cx.RefreshCompat(ct);
+            did = await Install();
         }
+        lock (cx.State)
+        {
+            foreach (var (host, h) in selector.Snapshot()) cx.State.MirrorHealth[host] = h; // persisted: next launch starts with the fastest mirror
+            if (did || cx.State.InstalledVersions.All(v => v.Guid != guid))
+            {
+                cx.State.InstalledVersions.RemoveAll(v => v.Guid == guid);
+                cx.State.InstalledVersions.Add(new() { Guid = guid, Channel = channel, InstalledAt = DateTime.UtcNow.ToString("o"), SizeBytes = records.Sum(r => r.Size) });
+            }
+        }
+        cx.SaveState();
         return guid;
     }
 
@@ -157,7 +176,7 @@ public static class LaunchPipeline
         {
             var keep = store.List().Take(Math.Max(0, cx.Settings.Versions.Keep) + 1).Append(current).ToHashSet();
             var gone = store.Prune(keep);
-            foreach (var g in gone) cx.State.InstalledVersions.RemoveAll(v => v.Guid == g);
+            lock (cx.State) foreach (var g in gone) cx.State.InstalledVersions.RemoveAll(v => v.Guid == g);
             if (gone.Count > 0) cx.SaveState();
             new ModEngine(cx.Paths, cx.Mods, cx.SaveMods).PruneBackups(store.List().ToHashSet());
             var freed = PruneCache(cx.Paths, store, cx.Settings.Download.PackageCacheVersions);

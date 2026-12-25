@@ -37,22 +37,23 @@ public static class SelfInstall
     public static IReadOnlyList<string> Uninstall(Paths p, RegistryService reg, RegistryState state, bool purge, bool selfDelete = true, string uninstallKey = UninstallKey)
     {
         var log = new List<string>();
-        if (ProcessProbe.PlayerRunningIn(p.Versions)) throw new HalexException("HLX-UNI-001", "close Roblox sessions started by Halex first");
         foreach (var s in RegistryService.Schemes)
         {
             var st = reg.Status(s).State;
             reg.Unregister(s, state);
             log.Add(st == HandlerState.Registered ? $"{s}: handler restored" : $"{s}: not owned by Halex, left untouched");
         }
+        state.RegisteredAt = null; state.RecentRepairs.Clear(); state.ContestedBy = null;
+        // after the links: an installer deletes Halex.exe whatever we return, and links must never point at a missing exe
+        if (ProcessProbe.PlayerRunningIn(p.Versions)) throw new HalexException("HLX-UNI-001", "close Roblox sessions started by Halex first");
         try { Registry.CurrentUser.DeleteSubKeyTree(uninstallKey, false); log.Add("removed Apps & Features entry"); } catch (Exception e) when (e is UnauthorizedAccessException or IOException) { }
 
         foreach (var d in purge ? new[] { p.Versions, p.Cache, p.Temp, p.Mods, p.Logs, p.Config } : [p.Versions, p.Cache, p.Temp])
-            if (Directory.Exists(d)) { try { Directory.Delete(d, true); log.Add("deleted " + Path.GetFileName(d)); } catch (IOException e) { log.Add($"could not delete {Path.GetFileName(d)}: {e.Message}"); } }
+            if (Directory.Exists(d)) { try { Directory.Delete(d, true); log.Add("deleted " + Path.GetFileName(d)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.Add($"could not delete {Path.GetFileName(d)}: {e.Message}"); } }
         if (!purge) log.Add("kept Config and Mods (use --purge to remove)");
 
         if (selfDelete && Directory.Exists(p.App))
         {
-            var me = Environment.ProcessPath;
             foreach (var f in Directory.EnumerateFiles(p.App))
                 try { File.Delete(f); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -60,7 +61,6 @@ public static class SelfInstall
                     if (!MoveFileExW(f, null, 4)) log.Add("could not schedule delete: " + f); // 4 = MOVEFILE_DELAY_UNTIL_REBOOT
                     else log.Add("running exe will be removed at next reboot");
                 }
-            _ = me;
         }
         return log;
     }

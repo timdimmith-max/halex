@@ -1,7 +1,7 @@
 # SECURITY P-1/P-2/P-5/P-7: fail the build if source references process-memory/injection APIs, credential stores,
 # or any P/Invoke outside the reviewed allowlist. Run from repo root.
 $ErrorActionPreference = 'Stop'
-$allowedPInvoke = @('DwmSetWindowAttribute','OpenProcess','CloseHandle','QueryFullProcessImageNameW','MoveFileExW','EmptyWorkingSet')
+$allowedPInvoke = @('DwmSetWindowAttribute','OpenProcess','CloseHandle','QueryFullProcessImageNameW','MoveFileExW','EmptyWorkingSet','WinVerifyTrust')
 $forbidden = 'ReadProcessMemory','WriteProcessMemory','VirtualAllocEx','VirtualProtectEx','NtReadVirtualMemory','NtWriteVirtualMemory',
   'CreateRemoteThread','QueueUserAPC','SetWindowsHookEx','SetThreadContext','DebugActiveProcess','WaitForDebugEvent','MiniDumpWriteDump',
   'DuplicateHandle','NtDuplicateObject','ROBLOSECURITY','RobloxCookies','Login Data','ServerCertificateCustomValidationCallback','ServerCertificateValidationCallback'

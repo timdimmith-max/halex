@@ -8,7 +8,7 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <ui:TitleBar Title="" ShowMinimize="False" ShowMaximize="False" Margin="-24,0,-24,0"/>
     <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,8,0,6">
-      <Image Source="pack://application:,,,/Assets/halex.png" Width="40" Height="40" Margin="0,0,16,0"/>
+      <Image Source="pack://application:,,,/Halex;component/Assets/halex.png" Width="40" Height="40" Margin="0,0,16,0"/>
       <StackPanel VerticalAlignment="Center">
         <TextBlock x:Name="Heading" Text="Starting Roblox" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
         <TextBlock x:Name="Stage" Text="Checking for updates…" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxWidth="320"/>

@@ -17,6 +17,8 @@
   <ItemGroup>
     <Resource Include="Assets\halex.png" />
     <Resource Include="Assets\halex.ico" />
+    <EmbeddedResource Include="Lang\*.json" WithCulture="false" LogicalName="Halex.App.Lang.%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Halex.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- own Main (Program.cs) so URI/CLI modes can run before WPF starts -->

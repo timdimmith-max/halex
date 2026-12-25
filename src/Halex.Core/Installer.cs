@@ -6,7 +6,7 @@ public sealed record InstallProgress(string Stage, long BytesDone, long BytesTot
 
 /// <summary>Transactional install: download (cached) → extract to .staging → marker → atomic rename (ARCHITECTURE §8).</summary>
 public sealed class Installer(Paths paths, VersionStore store, PackageCache cache, Downloader dl,
-    IReadOnlyDictionary<string, string>? mapOverride = null)
+    IReadOnlyDictionary<string, string>? mapOverride = null, Func<string, bool>? trusted = null)
 {
     /// <returns>true if this call installed, false if the version was already complete (e.g. another process won the race).</returns>
     public async Task<bool> InstallAsync(string guid, string channelPrefix, IReadOnlyList<PackageRecord> records, int maxParallel,
@@ -69,6 +69,7 @@ public sealed class Installer(Paths paths, VersionStore store, PackageCache cach
 
             File.Delete(Path.Combine(staging, ".halex-install.json"));
             if (!File.Exists(Path.Combine(staging, VersionStore.PlayerExe))) throw new HalexException("HLX-INS-003", "RobloxPlayerBeta.exe missing after extraction");
+            if (trusted is not null && !trusted(Path.Combine(staging, VersionStore.PlayerExe))) throw new HalexException("HLX-INS-030", "RobloxPlayerBeta.exe is not signed by Roblox; refusing to install it");
             await File.WriteAllTextAsync(Path.Combine(staging, "AppSettings.xml"),
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Settings>\n\t<ContentFolder>content</ContentFolder>\n\t<BaseUrl>http://www.roblox.com</BaseUrl>\n</Settings>\n", ct);
             Directory.CreateDirectory(Path.Combine(staging, "ClientSettings"));
@@ -102,11 +103,11 @@ public sealed class Installer(Paths paths, VersionStore store, PackageCache cach
         }
     }
 
-    private static void CheckDisk(long need)
+    private void CheckDisk(long need)
     {
         try
         {
-            var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))!).AvailableFreeSpace;
+            var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(paths.Root))!).AvailableFreeSpace;
             if (free < need) throw new HalexException("HLX-INS-020", $"not enough disk space: need {need >> 20} MB, have {free >> 20} MB");
         }
         catch (ArgumentException) { }

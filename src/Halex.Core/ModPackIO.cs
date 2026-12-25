@@ -78,7 +78,13 @@ public static class ModPackIO
             var wrapper = FindWrapper(files.Select(e => e.FullName.TrimStart('/')));
             var metaEntry = files.FirstOrDefault(e => Normalize(e.FullName.TrimStart('/'), wrapper).Equals(MetaName, StringComparison.OrdinalIgnoreCase));
             if (metaEntry is not null)
-                try { using var r = new StreamReader(metaEntry.Open()); meta = JsonSerializer.Deserialize<PackMeta>(r.ReadToEnd(), Json.Options) ?? new(); } catch (JsonException) { }
+                try
+                {
+                    var buf = new byte[1 << 20]; // the declared size can lie: never unpack more than this
+                    using var r = metaEntry.Open(); var n = r.ReadAtLeast(buf, buf.Length, throwOnEndOfStream: false);
+                    if (n < buf.Length) meta = JsonSerializer.Deserialize<PackMeta>(System.Text.Encoding.UTF8.GetString(buf, 0, n).TrimStart((char)0xFEFF), Json.Options) ?? new();
+                }
+                catch (JsonException) { }
             var items = new List<ImportItem>();
             foreach (var e in files)
             {

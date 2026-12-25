@@ -47,7 +47,7 @@ public sealed class LaunchS
     public string Channel { get; set; } = "LIVE";
     public bool ChannelFallbackToProduction { get; set; } = true;
     public bool LaunchAnywayOnFlagError { get; set; } = true;
-    public bool StrictUri { get; set; } = true;
+    public bool StrictUri { get; set; } = true;          // true: unknown link fields are dropped; false: passed through to Roblox
 }
 public sealed class DownloadS
 {
@@ -130,6 +130,8 @@ public sealed class StateFile : VersionedBase
     public SelfUpdateState SelfUpdate { get; set; } = new();
     public CompatState? Compat { get; set; }
     public string? FirstRunCompletedAt { get; set; }
+    /// <summary>Problems of the most recent launch (skipped mods, dropped flags): launches have no window, so Home shows them later.</summary>
+    public List<string> LastNotices { get; set; } = [];
 }
 public sealed class InstalledVersion
 {
@@ -147,6 +149,10 @@ public sealed class RegistryState
     public string? ExePath { get; set; }
     /// <summary>Written once per scheme; never overwritten while present (so repairs don't clobber the original owner).</summary>
     public Dictionary<string, RegistryBackup> Backup { get; set; } = [];
+    /// <summary>UTC times of recent automatic repairs: several in a week means another launcher is competing for the links.</summary>
+    public List<string> RecentRepairs { get; set; } = [];
+    /// <summary>Command of the launcher Halex stopped fighting with; null when there is no conflict.</summary>
+    public string? ContestedBy { get; set; }
 }
 public sealed class RegistryBackup
 {
@@ -162,6 +168,8 @@ public sealed class SelfUpdateState
     /// <summary>Set when a new build was swapped in and not yet proven healthy; drives automatic rollback.</summary>
     public string? PendingFrom { get; set; }
     public int StartAttempts { get; set; }
+    /// <summary>Version that failed to start and was rolled back: never offered automatically again.</summary>
+    public string? RolledBack { get; set; }
 }
 
 /// <summary>Last signature-verified kill-switch notice from the Halex release (features Roblox policy changes forced us to turn off).</summary>
@@ -170,6 +178,8 @@ public sealed class CompatState
     public List<string> Disable { get; set; } = [];
     public string? Message { get; set; }
     public string? CheckedAt { get; set; }
+    /// <summary>Destinations for Roblox packages newer than this Halex build (zip name → folder under the version).</summary>
+    public Dictionary<string, string> Packages { get; set; } = [];
     public bool Off(string feature) => Disable.Contains(feature, StringComparer.OrdinalIgnoreCase);
 }
 

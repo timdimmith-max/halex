@@ -121,7 +121,7 @@ Direct play shows no window and leaves no process behind (verified: Halex gone 4
 
 - **Discord:** application id `1583171528567164950` is set; verified live (`halex-cli presence-test` connected through the app id and showed an activity on a real profile).
 - **Kill switch:** the latest release may carry a signed `compat.json` (`{"schemaVersion":1,"disable":["multiInstance","mods","flags","channels"],"message":"…"}`) plus `compat.json.sig` (made with `halex-cli sign compat.json`). Halex checks it with the update check, verifies it with the compiled-in key, stores it in `state.json`, shows the message on the home screen and turns those features off. It can only disable, never enable. Unsigned or badly signed notices are ignored.
-- **Auto-rollback:** before a new build is swapped in, `state.selfUpdate.pendingFrom` is set. If the new build crashes on start, or fails to become healthy (15 s alive, or a completed launch) within 3 starts, the previous exe is restored from `Halex.exe.old` and restarted.
+- **Auto-rollback:** before a new build is swapped in, `state.selfUpdate.pendingFrom` is set. If the new build crashes on start, or fails to become healthy (15 s alive, a completed launch, or a clean exit) within 3 starts, the previous exe is restored from `Halex.exe.old` and restarted.
 - **Bug found and fixed by the new crash-injection test:** a crash between "start applying mods" and "commit" could make the next run treat an already-modified file as the original and overwrite its backup (original lost). The mod journal now records every planned file with its true original hash and backup **before any file is written**; recovery converges and originals still restore byte-identical.
 - **JSON Schemas** generated from the models into `/schemas` (`halex-cli schemas schemas`); a test fails on drift. **Golden v1 config fixtures** for all five files (unknown fields preserved) plus a guard that every `Current` version has fixtures. **Error catalog** `docs/errors.md` (test fails if a code in source is undocumented). A test also checks the repo contains no private key material.
 - **Supply chain:** NuGet lock files committed, CI restores with `--locked-mode`, Serilog pinned.
@@ -143,3 +143,26 @@ Direct play shows no window and leaves no process behind (verified: Halex gone 4
 - **Updater verified end to end against the real release:** a 0.1.0 build found 0.1.1, downloaded and verified it (signature + SHA-256), and swapped it in on exit; the installed exe's SHA-256 equals the one in the official `SHA256SUMS`.
 - Two release-pipeline bugs found only by running it on GitHub and fixed: lock files that embedded a `win-x64` runtime identifier (locked restore failed), and a schema exporter that depended on whether the shared JSON options had already been used.
 - Tip: publishing locally with `-r win-x64` rewrites the `packages.lock.json` files; run `git checkout -- "**/packages.lock.json"` afterwards.
+
+---
+
+# Round 6: 0.1.3, full review and repair (2026-12-26)
+A full read of the code found bugs that contradicted earlier notes in this file. `tests/Halex.Tests/RegressionTests.cs` and `AppTests.cs` hold one test per bug. User-visible changes are in [CHANGELOG.md](../CHANGELOG.md).
+
+**Design decisions**
+- **Links never block on the unknown.** Unknown or odd cosmetic fields are left out of the rebuilt link; only malformed or dangerous links are refused. Strict mode decides between "leave out" and "pass on if harmless".
+- **Flag layers:** when two layers choose conflicting flags (renderers), the higher layer wins. Validation runs on what will be written, so per-game profiles are covered.
+- **`FlagValidator.Allowlist`** is copied from Roblox's announcement. Check that page before each release.
+- **Texture quality is not offered:** the flags are on Roblox's list, but not in the client binary we scanned.
+- **Fast path does chores after the game has started:** pruning and (when due) the update download, capped at 3 MB/s. It keeps answering links and hands over at once if one arrives.
+- **Rollback:** `Halex.exe.old` stays until the new build is proven. Only the leader process counts start attempts. A build that can't even load its settings also goes back. A rolled-back version is not offered again automatically.
+- **Threading:** `StateFile` and `ModsManifest` are locked on the object itself, then the store lock, always in that order.
+- **Client signature:** `RobloxPlayerBeta.exe` must be signed by "Roblox Corporation" (WinVerifyTrust, no revocation lookup so offline works).
+- **Notice (`compat.json`)** can add folders for package names this build doesn't know. It can't redirect known packages or leave the version folder.
+- **Translations:** English text is the key (`L.cs`, `Lang/*.json`). A test fails if a key no longer exists in the source. They were not checked by native speakers.
+
+**Signing keys:** main key = `HALEX_SIGNING_KEY` secret; backup key = `%USERPROFILE%\.halex\backup-signing-key.txt`, never uploaded. If the main key is lost or stolen, put the backup key in the secret, release, and embed a new backup.
+
+**Verified live in a sandbox:** real CDN install with signature check; windowless launch (game process after 382 ms) followed by a background self-update from GitHub; closing the window mid-download; rollback from an unreadable config; two Roblox windows at once.
+
+**Not verified:** hiding private servers joined inside the app. The log markers come from general knowledge, not from a real private-server log.
