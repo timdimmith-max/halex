@@ -37,6 +37,15 @@
             "null"
           ]
         },
+        "disableDpiScale": {
+          "type": "boolean"
+        },
+        "graySky": {
+          "type": "boolean"
+        },
+        "pauseVoxelizer": {
+          "type": "boolean"
+        },
         "showFps": {
           "type": "boolean"
         },

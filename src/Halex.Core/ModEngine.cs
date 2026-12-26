@@ -14,6 +14,7 @@ public sealed record PackFileInfo(string Rel, long Size, string? Refused, bool D
 /// <summary>
 /// Non-destructive content overlay (FEATURES F-03). Content files only: binaries/scripts are impossible by policy.
 /// Write-ahead journal in ModsManifest.Applied; originals backed up under Cache\ModBackup\&lt;version&gt;.
+/// Every operation holds a lock on the manifest: the settings page edits it while a launch may be applying it.
 /// <see cref="Plan"/> shows exactly what <see cref="Reconcile"/> would do without touching anything.
 /// </summary>
 public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, HashCache? hashes = null)
@@ -32,7 +33,9 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
     private string H(string file) => hashes?.Get(file) ?? Hash(file);
 
     /// <summary>Make the pack list match Mods\ on disk: new folders appear disabled; vanished folders drop out (their files revert).</summary>
-    public void SyncPacks()
+    public void SyncPacks() { lock (manifest) SyncPacksCore(); }
+
+    private void SyncPacksCore()
     {
         Directory.CreateDirectory(paths.Mods);
         var dirs = Directory.EnumerateDirectories(paths.Mods).Select(Path.GetFileName).Where(n => n is not null && System.Text.RegularExpressions.Regex.IsMatch(n!, "^[a-z0-9][a-z0-9-]{0,47}$")).Select(n => n!).ToHashSet();
@@ -92,11 +95,15 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
     }
 
     /// <summary>Every file in a pack with its policy verdict and whether another enabled pack currently overrides it.</summary>
-    public IReadOnlyList<PackFileInfo> PackFiles(string packId)
+    public IReadOnlyList<PackFileInfo> PackFiles(string packId) => PackFiles(packId, Conflicts());
+
+    /// <param name="conflicts">from <see cref="Conflicts"/>: listing many packs then walks the files once, not once per pack</param>
+    public IReadOnlyList<PackFileInfo> PackFiles(string packId, IReadOnlyList<ModConflict> conflicts) { lock (manifest) return PackFilesCore(packId, conflicts); }
+
+    private IReadOnlyList<PackFileInfo> PackFilesCore(string packId, IReadOnlyList<ModConflict> conflicts)
     {
         var pack = manifest.Packs.FirstOrDefault(p => p.Id == packId); var root = Path.Combine(paths.Mods, packId);
         if (pack is null || !Directory.Exists(root)) return [];
-        var w = new List<string>(); var conflicts = new List<ModConflict>(); Collect(w, conflicts);
         var res = new List<PackFileInfo>();
         foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
         {
@@ -108,10 +115,12 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
         return res;
     }
 
-    public IReadOnlyList<ModConflict> Conflicts() { var w = new List<string>(); var c = new List<ModConflict>(); Collect(w, c); return c; }
+    public IReadOnlyList<ModConflict> Conflicts() { lock (manifest) { var w = new List<string>(); var c = new List<ModConflict>(); Collect(w, c); return c; } }
 
     /// <summary>Read-only preview of what the next Reconcile would change in <paramref name="guid"/>.</summary>
-    public ModPlan Plan(string guid, bool revertOnly = false)
+    public ModPlan Plan(string guid, bool revertOnly = false) { lock (manifest) return PlanCore(guid, revertOnly); }
+
+    private ModPlan PlanCore(string guid, bool revertOnly)
     {
         var warnings = new List<string>(); var conflicts = new List<ModConflict>();
         var want = revertOnly ? [] : Collect(warnings, conflicts);
@@ -124,7 +133,7 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
         {
             var target = Path.Combine(dir, c.Rel);
             var entry = applied.FirstOrDefault(f => f.Rel.Equals(c.Rel, StringComparison.OrdinalIgnoreCase));
-            string? cur = null; try { cur = File.Exists(target) ? H(target) : null; } catch (IOException) { warnings.Add($"{c.Rel}: in use"); }
+            string? cur = null; try { cur = File.Exists(target) ? H(target) : null; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { warnings.Add($"{c.Rel}: in use"); }
             if (entry is not null && entry.ModSha256 == sha && cur == sha) items.Add(new(c.Rel, c.Pack, "unchanged"));
             else if (cur is null) items.Add(new(c.Rel, c.Pack, "add", "new file"));
             else items.Add(new(c.Rel, c.Pack, "replace", "original is backed up"));
@@ -132,7 +141,9 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
         return new(items.OrderBy(i => i.Rel, StringComparer.OrdinalIgnoreCase).ToList(), conflicts, warnings);
     }
 
-    public ModReport Reconcile(string guid, bool revertOnly = false)
+    public ModReport Reconcile(string guid, bool revertOnly = false) { lock (manifest) return ReconcileCore(guid, revertOnly); }
+
+    private ModReport ReconcileCore(string guid, bool revertOnly)
     {
         var warnings = new List<string>(); var conflicts = new List<ModConflict>();
         var want = revertOnly ? [] : Collect(warnings, conflicts);
@@ -155,7 +166,7 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
         foreach (var f in ap.Files.Where(f => !wantKeys.Contains(f.Rel)).ToList())
         {
             try { Revert(dir, f); hashes?.Forget(Path.Combine(dir, f.Rel)); ap.Files.Remove(f); reverted++; }
-            catch (IOException e) { warnings.Add($"{f.Rel}: revert failed ({e.Message})"); f.Status = "reverting"; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { warnings.Add($"{f.Rel}: revert failed ({e.Message})"); f.Status = "reverting"; }
         }
 
         // Pass A: decide + back up + journal EVERY planned file (status "pending") before touching any target.
@@ -185,7 +196,7 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
                 var ne = new AppliedFile { Rel = w.Rel, Pack = w.Pack, ModSha256 = sha, OrigSha256 = orig, Backup = backupRel, Status = "pending" };
                 ap.Files.Add(ne); todo.Add((w, sha, ne));
             }
-            catch (IOException e) { warnings.Add($"{w.Rel}: skipped ({e.Message})"); } // locked file: never fail the launch for a mod
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { warnings.Add($"{w.Rel}: skipped ({e.Message})"); } // locked file: never fail the launch for a mod
         }
         if (todo.Count > 0) save();
 
@@ -202,7 +213,7 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
                 hashes?.Forget(target);
                 entry.Status = "applied"; applied++;
             }
-            catch (IOException e) { warnings.Add($"{w.Rel}: skipped ({e.Message})"); ap.Files.Remove(entry); } // never written: drop the entry (the backup is harmless)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { warnings.Add($"{w.Rel}: skipped ({e.Message})"); ap.Files.Remove(entry); } // never written: drop the entry (the backup is harmless)
         }
 
         ap.State = "committed"; save(); hashes?.Save();
@@ -221,7 +232,7 @@ public sealed class ModEngine(Paths paths, ModsManifest manifest, Action save, H
             }
             return true;
         }
-        catch (IOException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 
     private void Revert(string versionDir, AppliedFile f)

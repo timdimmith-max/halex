@@ -24,12 +24,18 @@ public partial class LaunchDialog : FluentWindow
     private string _errorText = "";
     private TaskCompletionSource? _errorClosed;
 
+    private bool _finished;
+    /// <summary>Close because the launch is done (closing any other way cancels it).</summary>
+    public void Finish() { _finished = true; Close(); }
+
     public event Action? Cancelled;
 
     public LaunchDialog()
     {
         InitializeComponent();
-        Closed += (_, _) => _errorClosed?.TrySetResult();
+        Closed += (_, _) => { if (_errorClosed is not null) _errorClosed.TrySetResult(); else if (!_finished) Cancelled?.Invoke(); }; // the X means the same as Cancel
+        Heading.Text = L.T("Starting Roblox"); Stage.Text = L.T("Checking for updates…"); CancelBtn.Content = L.T("Cancel"); CopyBtn.Content = L.T("Copy details"); ExportBtn.Content = L.T("Export diagnostics");
+        System.Windows.Automation.AutomationProperties.SetName(Bar, L.T("Progress"));
         if (Environment.GetCommandLineArgs().Contains("--splash-demo")) DemoTicker();
     }
 
@@ -53,9 +59,9 @@ public partial class LaunchDialog : FluentWindow
                 if ((now - _lastT).TotalMilliseconds >= 500) { var inst = (p.BytesDone - _lastBytes) / (now - _lastT).TotalSeconds; _speed = _speed == 0 ? inst : _speed * 0.7 + inst * 0.3; (_lastBytes, _lastT) = (p.BytesDone, now); }
                 var eta = _speed > 10_240 && now.TotalSeconds > 2 ? $" · {Math.Max(1, (p.BytesTotal - p.BytesDone) / _speed):0} s left" : "";
                 text = $"Downloading · {p.BytesDone / 1048576.0:0} / {p.BytesTotal / 1048576.0:0} MB" + (_speed > 0 ? $" · {_speed / 1048576.0:0.0} MB/s" : "") + eta;
-                Heading.Text = "Updating Roblox"; break;
-            case "Extracting": pct = 70 + 25.0 * p.PackagesDone / Math.Max(1, p.PackagesTotal); text = $"Installing · {p.PackagesDone}/{p.PackagesTotal}"; Heading.Text = "Updating Roblox"; break;
-            case "Finalizing": pct = 95; text = "Finishing up"; break;
+                Heading.Text = L.T("Updating Roblox"); break;
+            case "Extracting": pct = 70 + 25.0 * p.PackagesDone / Math.Max(1, p.PackagesTotal); text = $"Installing · {p.PackagesDone}/{p.PackagesTotal}"; Heading.Text = L.T("Updating Roblox"); break;
+            case "Finalizing": pct = 95; text = L.T("Finishing up"); break;
             default: pct = _shown; text = p.Stage; break;
         }
         _shown = Math.Max(_shown, pct); Bar.Value = _shown; Stage.Text = text;
@@ -64,12 +70,12 @@ public partial class LaunchDialog : FluentWindow
     public Task ShowErrorAsync(Exception e)
     {
         _errorText = (e is HalexException h ? h.Code + ": " : "") + Redactor.Scrub(e.Message);
-        Heading.Text = "Couldn't start Roblox"; Stage.Text = _errorText; Bar.Value = 0; CancelBtn.Content = "Close";
+        Heading.Text = L.T("Couldn't start Roblox"); Stage.Text = _errorText; Bar.Value = 0; CancelBtn.Content = L.T("Close");
         CopyBtn.Visibility = ExportBtn.Visibility = Visibility.Visible;
         _errorClosed = new(); return _errorClosed.Task;
     }
 
-    private void OnCancel(object s, RoutedEventArgs e) { if (_errorClosed is null) Cancelled?.Invoke(); Close(); }
+    private void OnCancel(object s, RoutedEventArgs e) => Close();
     private void OnCopy(object s, RoutedEventArgs e) => Clipboard.SetText(_errorText);
     private void OnExport(object s, RoutedEventArgs e)
     {

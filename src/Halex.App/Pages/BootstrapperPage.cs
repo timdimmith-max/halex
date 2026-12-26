@@ -14,7 +14,6 @@ internal sealed class BootstrapperPage : UserControl
 
     public BootstrapperPage(AppHost h, Leader leader) { _h = h; _leader = leader; Build(); }
 
-    private static void Open(string p) { Directory.CreateDirectory(p); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(p) { UseShellExecute = true })?.Dispose(); }
     private static string Shorten(string? s) => s is null ? "" : s.Length > 80 ? s[..77] + "…" : s;
 
     private void Build()
@@ -30,11 +29,11 @@ internal sealed class BootstrapperPage : UserControl
             _body.Children.Add(Ui.Card(scheme, st.State switch { HandlerState.Registered => "Opens with Halex", HandlerState.Missing => "Not set up", _ => "Opens with another launcher: " + Shorten(st.Command) }, null,
                 st.State == HandlerState.Registered ? SymbolRegular.CheckmarkCircle24 : SymbolRegular.Warning24));
         }
-        _body.Children.Add(Ui.Buttons("Launcher registration", "Per-user only (no admin needed). If Roblox's own updater takes the links back, Halex repairs it the next time it starts.",
+        _body.Children.Add(Ui.Buttons("Launcher registration", "Per-user only (no admin needed). Restoring also stops Halex from taking the links again.",
             (any ? "Make Halex my launcher" : "Re-apply", Register, any), ("Restore previous launcher", Restore, false)));
 
         _body.Children.Add(Ui.Section("Launching"));
-        _body.Children.Add(Ui.Choice("Progress window", "whenWorking shows it only if starting takes a moment, so normal launches show nothing.", ["always", "whenWorking", "never"], s.Launch.ShowDialog, v => { s.Launch.ShowDialog = v; _h.SaveSettings(); }));
+        _body.Children.Add(Ui.Choice("Progress window", "\"when needed\" shows it only if starting takes a moment, so normal launches show nothing.", ["always", "whenWorking", "never"], s.Launch.ShowDialog, v => { s.Launch.ShowDialog = v; _h.SaveSettings(); }));
         _body.Children.Add(Ui.Toggle("Apply FastFlags and engine settings", "Writes your flags and Engine Settings into Roblox each launch.", s.Flags.Enabled, v => { s.Flags.Enabled = v; _h.SaveSettings(); }));
         _body.Children.Add(Ui.Toggle("Apply mods", "Applies your enabled mod packs each launch.", s.Mods.Enabled, v => { s.Mods.Enabled = v; _h.SaveSettings(); }));
         _body.Children.Add(Ui.Toggle("Keep launching when a custom flag is invalid", "Skip the bad flags instead of stopping.", s.Launch.LaunchAnywayOnFlagError, v => { s.Launch.LaunchAnywayOnFlagError = v; _h.SaveSettings(); }));
@@ -53,7 +52,7 @@ internal sealed class BootstrapperPage : UserControl
     {
         var s = _h.Settings; var cache = new PackageCache(Path.Combine(_h.Paths.Cache, "Packages"));
         long Dir(string d) => Directory.Exists(d) ? Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories).Sum(f => { try { return new FileInfo(f).Length; } catch (IOException) { return 0L; } }) : 0;
-        var mirrors = Ui.Editor(70); mirrors.Text = string.Join("\n", s.Download.Mirrors);
+        var mirrors = Ui.Editor(70, "Mirrors"); mirrors.Text = string.Join("\n", s.Download.Mirrors);
         mirrors.LostFocus += (_, _) =>
         {
             var list = mirrors.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(x => x.ToLowerInvariant()).Distinct().ToList();
@@ -63,9 +62,9 @@ internal sealed class BootstrapperPage : UserControl
         var list2 = new List<UIElement>
         {
             Ui.Section("Link handling"),
-            Ui.Toggle("Handle roblox-player: links", null, s.Registry.HandleRobloxPlayer, v => { s.Registry.HandleRobloxPlayer = v; _h.SaveSettings(); }),
-            Ui.Toggle("Handle roblox:// links", null, s.Registry.HandleRoblox, v => { s.Registry.HandleRoblox = v; _h.SaveSettings(); }),
-            Ui.Toggle("Re-claim links automatically", "When another launcher takes them, Halex takes them back at its next start.", s.Registry.AutoRepair, v => { s.Registry.AutoRepair = v; _h.SaveSettings(); }),
+            Ui.Toggle("Handle roblox-player: links", null, s.Registry.HandleRobloxPlayer, v => { s.Registry.HandleRobloxPlayer = v; _h.SaveSettings(); _h.ApplySchemeSettings(); }),
+            Ui.Toggle("Handle roblox:// links", null, s.Registry.HandleRoblox, v => { s.Registry.HandleRoblox = v; _h.SaveSettings(); _h.ApplySchemeSettings(); }),
+            Ui.Toggle("Re-claim links automatically", "When another launcher takes them, Halex takes them back at its next start. If that happens 3 times in a week, it stops and asks you.", s.Registry.AutoRepair, v => { s.Registry.AutoRepair = v; _h.SaveSettings(); }),
             Ui.Section("Roblox channel"),
             Ui.Text("Channel", "LIVE is the normal release. Other channels are usually refused by Roblox for anonymous clients.", s.Launch.Channel, t => { if (System.Text.RegularExpressions.Regex.IsMatch(t, @"^[A-Za-z0-9._-]{1,64}$")) { s.Launch.Channel = t; _h.SaveSettings(); } }, 160),
             Ui.Toggle("Fall back to LIVE if the channel isn't available", null, s.Launch.ChannelFallbackToProduction, v => { s.Launch.ChannelFallbackToProduction = v; _h.SaveSettings(); }),
@@ -80,10 +79,10 @@ internal sealed class BootstrapperPage : UserControl
             Ui.Card("Disk usage", $"Installed versions: {vs.Sum(g => store.ReadMarker(g)?.SizeBytes ?? 0) / 1048576} MB  ·  package cache: {cache.SizeBytes() / 1048576} MB  ·  mods: {Dir(_h.Paths.Mods) / 1048576} MB  ·  logs: {Dir(_h.Paths.Logs) / 1024} KB"),
             Ui.Buttons("Caches", "The package cache lets updates download only what changed. Clearing is safe.", ("Clear package cache", () => { cache.Clear(); Build(); }, false), ("Clear mod hash cache", () => { var f = Path.Combine(_h.Paths.Cache, "hashcache.json"); if (File.Exists(f)) File.Delete(f); Build(); }, false)),
             Ui.Action("Force Roblox reinstallation", "Removes the installed Roblox so the next launch downloads a fresh copy (cached packages make it quick).", "Reinstall next launch", ReinstallNext),
-            Ui.Buttons("Open folders", null, ("Versions", () => Open(_h.Paths.Versions), false), ("Config", () => Open(_h.Paths.Config), false), ("Cache", () => Open(_h.Paths.Cache), false), ("Logs", () => Open(_h.Paths.Logs), false)),
+            Ui.Buttons("Open folders", null, ("Versions", () => Ui.Open(_h.Paths.Versions), false), ("Config", () => Ui.Open(_h.Paths.Config), false), ("Cache", () => Ui.Open(_h.Paths.Cache), false), ("Logs", () => Ui.Open(_h.Paths.Logs), false)),
             Ui.Section("Window & safety"),
             Ui.Number("Show progress window after (ms)", "0–5000.", s.Launch.DialogDelayMs, 0, 5000, v => { s.Launch.DialogDelayMs = (int)v; _h.SaveSettings(); }, 50),
-            Ui.Toggle("Strict link checking", "Rejects Roblox links with unknown fields or non-roblox.com addresses. Recommended.", s.Launch.StrictUri, v => { s.Launch.StrictUri = v; _h.SaveSettings(); }),
+            Ui.Toggle("Strict link checking", "Leaves out link fields Halex doesn't know. Turn it off if a new Roblox feature doesn't work through links. Dangerous links are refused either way.", s.Launch.StrictUri, v => { s.Launch.StrictUri = v; _h.SaveSettings(); }),
             Ui.Toggle("Free memory while Halex waits in the background", null, s.Versions.TrimMemoryWhileIdle, v => { s.Versions.TrimMemoryWhileIdle = v; _h.SaveSettings(); }),
         };
         var mh = _h.State.MirrorHealth;
@@ -93,11 +92,11 @@ internal sealed class BootstrapperPage : UserControl
 
     private void ReinstallNext()
     {
-        var store = new VersionStore(_h.Paths); var g = _h.State.CurrentVersion;
-        if (g is null || !store.IsComplete(g)) { Ui.Info("Nothing installed."); return; }
-        if (ProcessProbe.PlayerRunningIn(_h.Paths.Version(g))) { Ui.Info("Close Roblox first."); return; }
+        var store = new VersionStore(_h.Paths);
+        if (store.List().Count == 0) { Ui.Info("Nothing installed."); return; }
+        if (ProcessProbe.PlayerRunningIn(_h.Paths.Versions)) { Ui.Info("Close Roblox first."); return; }
         if (!Ui.Confirm("Remove the installed Roblox version? The next launch downloads it again.", "Remove")) return;
-        store.Prune(new HashSet<string>(), _ => false); _h.State.InstalledVersions.Clear(); _h.State.CurrentVersion = null; _h.SaveState(); Build();
+        store.Prune(new HashSet<string>(), _ => false); lock (_h.State) { _h.State.InstalledVersions.Clear(); _h.State.CurrentVersion = null; } _h.SaveState(); Build();
     }
 
     private void Register()
@@ -111,7 +110,6 @@ internal sealed class BootstrapperPage : UserControl
 
     private void Restore()
     {
-        var reg = _h.Registry; foreach (var sc in RegistryService.Schemes) reg.Unregister(sc, _h.State.Registry);
-        _h.SaveState(); Build(); _leader.NotifyChanged();
+        _h.RestoreHandlers(); Build(); _leader.NotifyChanged();
     }
 }

@@ -241,6 +241,8 @@ Status: `Proposed` → `Accepted` / `Rejected` / `Superseded by ADR-n`. Add a ro
 
 ## Changelog (newest first)
 
+- 2026-12-26 — 0.1.3: full review; 23 bugs fixed, 20 suggestions built (see CHANGELOG.md, IMPLEMENTATION_NOTES round 6). App layer now tested.
+- 2026-12-17 — Round 5: public releases 0.1.1 and 0.1.2, installer (Inno Setup), FAQ.
 - 2026-12-17 — Round 4: Discord id set + verified, signed kill switch, update auto-rollback, journal-first mod apply (data-loss bug fixed), schemas/fixtures/error catalog, lock files, portable zip, repo docs. 230 tests.
 - 2026-12-17 — Round 3: Fluent UI on WPF-UI, helix branding, tray icon, self-update wired (repo timdimmith-max/halex, signing key generated), WPF-free direct play (click→game 322 ms). 212 tests. See IMPLEMENTATION_NOTES.
 - 2026-12-17 — Phase 2 upgrade: Engine tab, stale-flag detection, mod profiles/conflicts/per-file toggles/preview/import-export, per-tab Advanced sections, performance pass (start −42 %, click→Player −45 %, watch-RAM −87 %). 210 tests. See IMPLEMENTATION_NOTES.

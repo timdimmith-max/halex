@@ -125,7 +125,7 @@ public class KillSwitchTests
     {
         var (s, u) = Server("{\"schemaVersion\":1,\"disable\":[\"multiInstance\",\"mods\"],\"message\":\"Roblox changed its rules.\"}"); using var _ = s;
         var c = await u.FetchCompatAsync(default);
-        Assert.Equal(["multiInstance", "mods"], c!.Disable); Assert.Equal("Roblox changed its rules.", c.Message);
+        Assert.Equal(["multiInstance", "mods"], c!.Disable!); Assert.Equal("Roblox changed its rules.", c.Message);
     }
 
     [Fact] public async Task BadSignatureOrMissingNoticeIsIgnored()
@@ -144,7 +144,7 @@ public class KillSwitchTests
             Paths = new Paths(t.Path), Settings = new(), Flags = new(), Profiles = [], State = new() { Compat = new() { Disable = ["mods", "flags"] } }, Mods = new(),
             SaveState = () => { }, SaveMods = () => { }, Http = new HttpClient(), MirrorOverride = [cdn.Server.Base], VersionHostsOverride = [cdn.Server.Base.ToString().TrimEnd('/')], Retry = new(2, 1, TimeSpan.FromMilliseconds(1)),
         };
-        Presets.Apply(cx.Flags, Presets.All.First(p => p.Id == "unlock-fps"));
+        Presets.Apply(cx.Flags, Presets.All.First(p => p.Id == "d3d11"));
         Directory.CreateDirectory(Path.Combine(cx.Paths.Mods, "cool", "content", "sounds")); File.WriteAllText(Path.Combine(cx.Paths.Mods, "cool", "content", "sounds", "ouch.ogg"), "MOD");
         new ModEngine(cx.Paths, cx.Mods, () => { }).SyncPacks(); cx.Mods.Packs[0].Enabled = true;
         var o = await LaunchPipeline.RunAsync(cx, LaunchRequest.Parse("roblox://experiences/start?placeId=1"), false, null, default); o.Player.Dispose();

@@ -48,9 +48,7 @@ try
             Out($"started pid {o.Player.Id} ({o.VersionGuid})"); break;
         }
         case "register": host.RegisterAll(); Out("registered"); break;
-        case "unregister":
-            foreach (var s in RegistryService.Schemes) host.Registry.Unregister(s, host.State.Registry);
-            host.SaveState(); Out("unregistered"); break;
+        case "unregister": host.RestoreHandlers(); Out("unregistered"); break;
         case "status": foreach (var s in RegistryService.Schemes) Out(host.Registry.Status(s)); break;
         case "prune":
         {

@@ -15,9 +15,6 @@ public sealed class RegistryService(RegistryKey classes, string exePath)
     public static readonly string[] Schemes = ["roblox-player", "roblox"];
     public string ExpectedCommand => $"\"{exePath}\" \"%1\"";
 
-    public static RegistryService ForCurrentUser(string exePath) =>
-        new(Registry.CurrentUser.CreateSubKey(@"Software\Classes", true), exePath);
-
     public HandlerStatus Status(string scheme)
     {
         using var k = classes.OpenSubKey($@"{scheme}\shell\open\command");
@@ -43,7 +40,7 @@ public sealed class RegistryService(RegistryKey classes, string exePath)
     {
         if (Status(scheme).State != HandlerState.Registered) return;
         state.Backup.TryGetValue(scheme, out var b);
-        if (b is null || !b.Existed) { classes.DeleteSubKeyTree(scheme, false); return; }
+        if (b is null || !b.Existed) { classes.DeleteSubKeyTree(scheme, false); state.Backup.Remove(scheme); return; }
         using var root = classes.CreateSubKey(scheme);
         root.SetValue(null, b.Default ?? "");
         if (b.UrlProtocolPresent) root.SetValue("URL Protocol", ""); else root.DeleteValue("URL Protocol", false);

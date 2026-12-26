@@ -95,7 +95,7 @@ Conventions
 | `launch.pinnedVersion` | string\|null | null | `version-[0-9a-f]{16}`; P2; warn: Roblox may refuse outdated clients |
 | `launch.robloxLocale` | string | `"auto"` | `auto` ⇒ from URI; else `^[a-z]{2}_[a-z]{2}$` |
 | `launch.launchAnywayOnFlagError` | bool | true | |
-| `launch.strictUri` | bool | true | reject non-https `placelauncherurl`, unknown keys. **Do not expose in UI by default** |
+| `launch.strictUri` | bool | true | unknown link fields are left out (true) or passed on if harmless (false). Dangerous links are refused either way |
 | `download.maxParallel` | int | 4 | 1–8 |
 | `download.mirrors` | string[] | 3 defaults | each must match `^[a-z0-9-]+\.rbxcdn\.com$`; unique; ≥ 1 |
 | `download.bandwidthLimitKBps` | int | 0 | 0 = unlimited |
@@ -105,7 +105,7 @@ Conventions
 | `mods.enabled` | bool | true | |
 | `integrations.*.enabled` | bool | per example | **Each network-touching integration defaults to off except `gameInfoLookup`** (public Roblox APIs only) — see SECURITY §7 |
 | `integrations.serverRegionLookup.provider` | string | `"default"` | allowlisted provider ids only |
-| `registry.autoRepair` | bool | true | |
+| `registry.autoRepair` | bool | true | take the links back at start; stops after 3 times in 7 days (`state.registry.contestedBy`) |
 | `updates.channel` | enum | `"stable"` | `stable \| prerelease` |
 | `diagnostics.logLevel` | enum | `"Information"` | Serilog level names |
 

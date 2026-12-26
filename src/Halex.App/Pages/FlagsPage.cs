@@ -11,22 +11,23 @@ internal sealed class FlagsPage : UserControl
 {
     private readonly AppHost _h;
     private StackPanel _body = new(), _presets = new(), _rows = new(), _issues = new(), _profiles = new(), _stale = new();
-    private readonly System.Windows.Controls.TextBox _raw = Ui.Editor(150);
+    private readonly System.Windows.Controls.TextBox _raw = Ui.Editor(150, "Raw JSON");
     private readonly Dictionary<string, TextBlock> _labels = [];
 
     public FlagsPage(AppHost h)
     {
         _h = h;
-        Content = Ui.Page("FastFlags", "Your own client flags, written to ClientAppSettings.json on every launch (Engine Settings adds friendly options underneath these). Roblox silently ignores flags it doesn't recognise.", out _body);
+        Content = Ui.Page("FastFlags", "Your own client flags, written to ClientAppSettings.json on every launch (Engine Settings adds friendly options underneath these). Roblox only accepts flags on its own list and silently ignores the rest; each flag below shows which it is.", out _body);
         _body.Children.Add(Ui.Section("Presets")); _body.Children.Add(_presets);
         _body.Children.Add(Ui.Section("Your flags")); _body.Children.Add(_rows);
 
-        var name = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Flag name, e.g. DFIntTaskSchedulerTargetFps", Width = 330, Margin = new Thickness(0, 0, 8, 0) };
-        var val = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Value", Width = 140, Margin = new Thickness(0, 0, 8, 0) };
+        var name = Ui.Input("Flag name, e.g. FIntDebugForceMSAASamples", 330);
+        var val = Ui.Input("Value", 140);
         _body.Children.Add(Ui.Row(name, val, Ui.Btn("Add / update", () => Add(name.Text, val.Text), true, SymbolRegular.Add24)));
         _body.Children.Add(_issues);
 
         _body.Children.Add(Ui.Advanced(
+            Ui.Card("Flags Roblox accepts today", string.Join("\n", FlagValidator.Allowlist.Order(StringComparer.Ordinal))),
             Ui.Buttons("Check against your Roblox build", "Flags that no longer exist in the installed client do nothing. This scans the client file (read-only) for each name.", ("Check flags", CheckStale, true), ("Remove missing", RemoveStale, false)),
             _stale,
             Ui.Section("Raw JSON"), _raw,
@@ -47,21 +48,25 @@ internal sealed class FlagsPage : UserControl
         foreach (var (k, e) in _h.Flags.Flags.OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             var key = k; var entry = e;
-            var tg = new ToggleSwitch { IsChecked = entry.Enabled, OnContent = "", OffContent = "", Margin = new Thickness(0, 0, 12, 0) };
-            tg.Click += (_, _) => { entry.Enabled = tg.IsChecked == true; Save(); ShowIssues(); };
-            var v = new Wpf.Ui.Controls.TextBox { Text = FlagWireFormat.ToWire(entry.Value), Width = 130, Margin = new Thickness(0, 0, 8, 0) };
+            var tg = Ui.Switch(entry.Enabled, on => { entry.Enabled = on; Save(); ShowIssues(); }, key); tg.Margin = new Thickness(0, 0, 12, 0);
+            var v = Ui.Named(new Wpf.Ui.Controls.TextBox { Text = Wire(entry), Width = 130, Margin = new Thickness(0, 0, 8, 0) }, key);
             v.LostFocus += (_, _) => { entry.Value = Typed(key, v.Text); entry.Source = "user"; Save(); ShowIssues(); };
-            var del = Ui.Btn("", () => { _h.Flags.Flags.Remove(key); Save(); Refresh(); }, false, SymbolRegular.Delete24);
+            var del = Ui.IconBtn("Delete flag", SymbolRegular.Delete24, () => { _h.Flags.Flags.Remove(key); Save(); Refresh(); });
             var lbl = new TextBlock { Text = key, Style = (Style)Application.Current.Resources["HalexCardTitle"], ToolTip = entry.Source, VerticalAlignment = VerticalAlignment.Center }; _labels[key] = lbl;
             var row = new Grid(); row.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            row.Children.Add(lbl);
+            var ok = FlagValidator.Allowlist.Contains(key);
+            var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; names.Children.Add(lbl);
+            names.Children.Add(new TextBlock { Text = L.T(ok ? "Accepted by Roblox" : "Ignored by Roblox"), Style = (Style)Application.Current.Resources["HalexDim"], Foreground = ok ? Ui.Dimmed : (System.Windows.Media.Brush)Application.Current.Resources["SystemFillColorCautionBrush"] });
+            row.Children.Add(names);
             var right = new StackPanel { Orientation = Orientation.Horizontal }; right.Children.Add(v); right.Children.Add(tg); right.Children.Add(del); Grid.SetColumn(right, 1); row.Children.Add(right);
             _rows.Children.Add(new Border { Style = (Style)Application.Current.Resources["HalexCard"], Child = row, Padding = new Thickness(18, 8, 12, 8) });
         }
         if (_h.Flags.Flags.Count == 0) _rows.Children.Add(Ui.Note("No flags set."));
-        _raw.Text = JsonSerializer.Serialize(_h.Flags.Flags.ToDictionary(kv => kv.Key, kv => FlagWireFormat.ToWire(kv.Value.Value)), Json.Options);
+        _raw.Text = JsonSerializer.Serialize(_h.Flags.Flags.ToDictionary(kv => kv.Key, kv => Wire(kv.Value)), Json.Options);
         ShowIssues();
     }
+
+    private static string Wire(FlagEntry e) => e.Value is System.Text.Json.Nodes.JsonValue v ? FlagWireFormat.ToWire(v) : ""; // a hand-edited file can hold anything
 
     private static System.Text.Json.Nodes.JsonNode? Typed(string key, string text)
     {
@@ -88,6 +93,7 @@ internal sealed class FlagsPage : UserControl
             var errs = FlagValidator.ValidateAll(parsed).Where(i => i.Severity == Severity.Error).ToList();
             if (errs.Count > 0) { Ui.Info(string.Join("\n", errs.Take(12).Select(i => $"{i.Flag}: {i.Message}")), "Not applied"); return; }
             if (!apply) { Ui.Info($"{parsed.Count} flags, no errors."); return; }
+            if (!merge && _h.Flags.Flags.Count > 0 && !Ui.Confirm($"Replace all {_h.Flags.Flags.Count} of your flags with the {parsed.Count} in this text?", "Replace all")) return;
             if (!merge) _h.Flags.Flags.Clear();
             foreach (var (k, v) in parsed) _h.Flags.Flags[k] = v;
             Save(); Refresh();
@@ -98,7 +104,7 @@ internal sealed class FlagsPage : UserControl
     private void ShowIssues()
     {
         _issues.Children.Clear();
-        foreach (var i in FlagValidator.ValidateAll(_h.Flags.Flags).Take(8)) _issues.Children.Add(Ui.Warn($"{(i.Severity == Severity.Error ? "✕" : "!")} {i.Flag}: {i.Message}"));
+        foreach (var i in FlagValidator.ValidateAll(_h.Flags.Flags.Where(f => f.Value.Enabled).ToDictionary()).Take(8)) _issues.Children.Add(Ui.Warn($"{(i.Severity == Severity.Error ? "✕" : "!")} {i.Flag}: {i.Message}"));
     }
 
     private void CheckStale()
@@ -140,7 +146,7 @@ internal sealed class FlagsPage : UserControl
             _profiles.Children.Add(Ui.Text("Place ids", "Comma separated.", string.Join(",", prof.Match.PlaceIds), t => { prof.Match.PlaceIds = t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(x => long.TryParse(x, out var n) ? n : 0).Where(n => n > 0).ToList(); SaveProfile(prof); }, 240));
             _profiles.Children.Add(Ui.Number("Priority", "Highest wins when several profiles match.", prof.Priority, 0, 1000, v => { prof.Priority = (int)v; SaveProfile(prof); }));
             _profiles.Children.Add(Ui.Text("Remove these flags", "Comma separated; switched off for this game.", string.Join(",", prof.Removals), t => { prof.Removals = t.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); SaveProfile(prof); }, 260));
-            var ov = Ui.Editor(80); ov.Text = JsonSerializer.Serialize(prof.Overrides.ToDictionary(kv => kv.Key, kv => FlagWireFormat.ToWire(kv.Value.Value)), Json.Options);
+            var ov = Ui.Editor(80, "Overrides (flag → value):"); ov.Text = JsonSerializer.Serialize(prof.Overrides.ToDictionary(kv => kv.Key, kv => Wire(kv.Value)), Json.Options);
             ov.LostFocus += (_, _) =>
             {
                 try
@@ -152,10 +158,9 @@ internal sealed class FlagsPage : UserControl
                 catch (FormatException e) { Ui.Info(e.Message, "Invalid JSON"); }
             };
             _profiles.Children.Add(Ui.Note("Overrides (flag → value):")); _profiles.Children.Add(ov);
-            _profiles.Children.Add(Ui.Row(Ui.Btn("Delete profile", () => { File.Delete(ProfilePath(prof.Id)); _h.Profiles.Remove(prof); RenderProfiles(); }, false, SymbolRegular.Delete24)));
+            _profiles.Children.Add(Ui.Row(Ui.Btn("Delete profile", () => { if (!Ui.Confirm("Delete this profile? This can't be undone.", "Delete")) return; File.Delete(ProfilePath(prof.Id)); _h.Profiles.Remove(prof); RenderProfiles(); }, false, SymbolRegular.Delete24)));
         }
-        var nm = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Profile name", Width = 200, Margin = new Thickness(0, 0, 8, 0) };
-        var pl = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Place id", Width = 150, Margin = new Thickness(0, 0, 8, 0) };
+        var nm = Ui.Input("Profile name", 200); var pl = Ui.Input("Place id", 150);
         _profiles.Children.Add(Ui.Row(nm, pl, Ui.Btn("Create profile", () =>
         {
             var id = ModPackIO.Slug(nm.Text); if (nm.Text.Trim().Length == 0 || _h.Profiles.Any(x => x.Id == id)) { Ui.Info("Give the profile a new name."); return; }

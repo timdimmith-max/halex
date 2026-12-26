@@ -36,6 +36,7 @@ public sealed class Coordinator : IDisposable
                 PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             try { await server.WaitForConnectionAsync(ct); }
             catch (OperationCanceledException) { server.Dispose(); return; }
+            catch (IOException) { server.Dispose(); continue; } // client vanished while connecting: keep serving
             _ = Task.Run(async () =>
             {
                 using (server)

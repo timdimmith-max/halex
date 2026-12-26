@@ -79,10 +79,23 @@ Type: dirifempty; Name: "{app}"
 var
   PurgeData: Boolean;
 
+function RobloxRunning(): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{app}\Halex.exe'), '--uninstall-check', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 1);
+end;
+
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
   PurgeData := False;
+  while (not UninstallSilent) and RobloxRunning() do
+    if MsgBox('Roblox is running. Close it, then press OK to continue uninstalling Halex.', mbInformation, MB_OKCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
   if not UninstallSilent then
     PurgeData := MsgBox('Also delete your Halex settings, mod packs and play history?' + #13#10 + #13#10 +
                         'Choose No to keep them in case you reinstall Halex later.',

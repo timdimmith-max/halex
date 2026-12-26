@@ -1,20 +1,22 @@
 name: release
 # Tag vX.Y.Z -> test, publish, (optionally Authenticode-sign), build the installer, hash + sign the checksums, create the release.
+# Secrets are given only to the step that needs them, and third-party actions are pinned to a commit.
+# The "release" environment can require a person to approve each release (repo Settings -> Environments).
 # Optional secrets for Windows code signing: CODESIGN_PFX_BASE64 (base64 of the .pfx) and CODESIGN_PASSWORD.
 on: { push: { tags: ['v*'] } }
 permissions: { contents: write }
 jobs:
   release:
     runs-on: windows-latest
-    env:
-      CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
-      CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
-      HALEX_SIGNING_KEY: ${{ secrets.HALEX_SIGNING_KEY }}
+    environment: release
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with: { dotnet-version: '10.0.x' }
       - run: dotnet restore Halex.slnx --locked-mode
+      - name: Banned-API / credential-string check
+        shell: pwsh
+        run: ./build/check-banned.ps1
       - run: dotnet test Halex.slnx -c Release
 
       - name: Publish
@@ -25,6 +27,9 @@ jobs:
 
       - name: Authenticode-sign the exe (only if a certificate secret exists)
         shell: pwsh
+        env:
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
         run: |
           if (-not $env:CODESIGN_PFX_BASE64) { Write-Host 'No code-signing certificate configured: skipping.'; exit 0 }
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
@@ -36,17 +41,26 @@ jobs:
         shell: pwsh
         run: |
           $v = '${{ github.ref_name }}'.TrimStart('v')
-          choco install innosetup -y --no-progress | Out-Null
+          choco install innosetup --version 6.7.1 -y --no-progress | Out-Null
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$v" installer\Halex.iss
           if ($LASTEXITCODE) { throw 'ISCC failed' }
-          if ($env:CODESIGN_PFX_BASE64) {
-            $st = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
-            & $st sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "out/installer/Halex-Setup-$v.exe"
-            if ($LASTEXITCODE) { throw 'signtool failed on installer' }
-          }
 
-      - name: Package, hash and sign the checksums
+      - name: Authenticode-sign the installer (only if a certificate secret exists)
         shell: pwsh
+        env:
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
+        run: |
+          if (-not $env:CODESIGN_PFX_BASE64) { exit 0 }
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          $st = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+          & $st sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "out/installer/Halex-Setup-$v.exe"
+          if ($LASTEXITCODE) { throw 'signtool failed on installer' }
+          Remove-Item "$env:RUNNER_TEMP\cert.pfx"
+
+      - name: Package, hash and sign the checksums and the notice
+        shell: pwsh
+        env: { HALEX_SIGNING_KEY: '${{ secrets.HALEX_SIGNING_KEY }}' }
         run: |
           $v = '${{ github.ref_name }}'.TrimStart('v')
           $exe = "Halex-win-x64-$v.exe"; $setup = "Halex-Setup-$v.exe"; $zip = "Halex-win-x64-$v-portable.zip"
@@ -55,14 +69,20 @@ jobs:
           Compress-Archive -Path "out/$exe","README.md","LICENSE","PRIVACY.md","THIRD_PARTY_NOTICES.md" -DestinationPath "out/$zip"
           $lines = foreach ($f in $exe,$setup,$zip) { "$((Get-FileHash "out/$f" -Algorithm SHA256).Hash.ToLower())  $f" }
           ($lines -join "`n") + "`n" | Set-Content -NoNewline out/SHA256SUMS -Encoding ascii
-          dotnet run --project src/Halex.Cli -c Release -- sign out/SHA256SUMS
+          Copy-Item compat.json out/compat.json
+          foreach ($f in 'out/SHA256SUMS','out/compat.json') { dotnet run --project src/Halex.Cli -c Release -- sign $f; if ($LASTEXITCODE) { throw "signing $f failed" } }
+          # release notes = this version's section of the changelog
+          $m = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($v))\b.*?\r?\n(.*?)(?=^## |\z)"); if (-not $m.Success) { throw "CHANGELOG.md has no section for $v" }
+          $m.Groups[1].Value.Trim() | Set-Content out/notes.md -Encoding utf8
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          generate_release_notes: true
+          body_path: out/notes.md
           files: |
             out/Halex-Setup-*.exe
             out/Halex-win-x64-*.exe
             out/Halex-win-x64-*-portable.zip
             out/SHA256SUMS
             out/SHA256SUMS.sig
+            out/compat.json
+            out/compat.json.sig

@@ -158,7 +158,9 @@ public class UpdaterTests
     [Fact] public async Task AssetOnDisallowedHostIsIgnored()
     {
         var (s, _, _) = Server("x"); using var _s = s;
-        var strict = new SelfUpdater(new HttpClient(), "o/r", Keys.Pub, ["github.com"], s.Base.ToString().TrimEnd('/'), false);
+        const string rel = "repos/o/r/releases/latest"; // the API is trusted, the files it points at are elsewhere
+        s.Files[rel] = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(s.Files[rel]).Replace("127.0.0.1", "localhost"));
+        var strict = new SelfUpdater(new HttpClient(), "o/r", Keys.Pub, ["127.0.0.1"], s.Base.ToString().TrimEnd('/'), false);
         Assert.Null(await strict.CheckAsync(new Version(1, 0, 0), false, default));
     }
 
@@ -191,6 +193,7 @@ public class SwapTests
     [Fact] public void ReleaseConstantsAreConfiguredAndKeyIsAValidPublicKey()
     {
         Assert.True(Release.Configured); Assert.Equal("timdimmith-max/halex", Release.Repo);
-        using var k = System.Security.Cryptography.ECDsa.Create(); k.ImportSubjectPublicKeyInfo(Convert.FromBase64String(Release.PublicKeyB64), out _); // throws if malformed
+        var keys = Release.PublicKeyB64.Split(';'); Assert.Equal(2, keys.Distinct().Count()); // main + backup
+        foreach (var b in keys) { using var k = System.Security.Cryptography.ECDsa.Create(); k.ImportSubjectPublicKeyInfo(Convert.FromBase64String(b), out _); } // throws if malformed
     }
 }

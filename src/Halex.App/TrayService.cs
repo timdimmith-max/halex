@@ -14,11 +14,11 @@ internal sealed class TrayService : IDisposable
     public TrayService(Leader l)
     {
         var menu = new ContextMenu();
-        MenuItem Item(string text, Action on) { var m = new MenuItem { Header = text }; m.Click += (_, _) => on(); return m; }
+        MenuItem Item(string text, Action on) { var m = new MenuItem { Header = L.T(text) }; m.Click += (_, _) => on(); return m; }
         menu.Items.Add(Item("Open Halex", l.ShowHome));
         menu.Items.Add(Item("Settings", () => l.ShowSettings()));
         menu.Items.Add(Item("Launch Roblox", () => _ = l.LaunchRoblox()));
-        _close = Item("Close Roblox", l.CloseRoblox); _close.Visibility = Visibility.Collapsed; menu.Items.Add(_close);
+        _close = Item("Close Roblox", () => { if (Ui.Confirm("Close every Roblox window? Unsaved progress in a game can be lost.", "Close Roblox")) l.CloseRoblox(); }); _close.Visibility = Visibility.Collapsed; menu.Items.Add(_close);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Check for updates", () => _ = l.Updates.CheckAsync(force: true, download: true)));
         menu.Items.Add(Item("Quit Halex", l.Quit));
@@ -37,7 +37,7 @@ internal sealed class TrayService : IDisposable
     public void SetPlaying(bool playing)
     {
         _close.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
-        _icon.TooltipText = playing ? "Halex — Roblox is running" : "Halex";
+        _icon.TooltipText = playing ? L.T("Halex — Roblox is running") : "Halex";
     }
 
     public void Dispose() { try { _icon.Unregister(); _icon.Dispose(); } catch (InvalidOperationException) { } _host.Close(); }

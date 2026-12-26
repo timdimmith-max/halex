@@ -10,13 +10,15 @@
 **Will it break my normal Roblox?** No. Halex keeps its own copy of Roblox in `%LocalAppData%\Halex\Versions` and never edits the official install. It remembers whichever launcher handled Roblox links before and gives it back when you press *Restore previous launcher* or uninstall.
 
 ## Using it
-**Join buttons still open another launcher.** Roblox's own updater (or another bootstrapper) took the links back. Open Halex once: it repairs them automatically on start, or press *Make Halex my launcher* in Settings → Bootstrapper.
+**Join buttons still open another launcher.** Roblox's own updater (or another bootstrapper) took the links back. Open Halex once: it repairs them on start. If the same thing happens 3 times in a week, Halex stops and asks on the home screen who should have them.
 
 **The first launch takes a while.** Halex downloads Roblox (about 240 MB) the first time and after each Roblox update. A progress window shows it. Later launches skip the window entirely.
 
-**Roblox won't start after changing settings.** Try *Safe launch*: Settings → Engine Settings/FastFlags can be switched off in Settings → Bootstrapper ("Apply FastFlags and engine settings", "Apply mods"). Still broken? Settings → Bootstrapper → Advanced → *Force Roblox reinstallation*.
+**Roblox won't start after changing settings.** Press *Safe launch* on the home screen: it starts Roblox once without your flags, engine settings and mods. If that works, switch them off one by one ("Apply FastFlags and engine settings" and "Apply mods" in Settings → Bootstrapper). Still broken? Settings → Bootstrapper → Advanced → *Force Roblox reinstallation*.
 
-**A FastFlag does nothing.** Roblox ignores flags it doesn't know or doesn't allow. FastFlags → Advanced → *Check flags* shows which ones don't exist in your Roblox build.
+**A FastFlag does nothing.** Roblox only accepts flags on [its own list](https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569) and ignores the rest. The FastFlags page marks each one *Accepted* or *Ignored*. That list can change at any time.
+
+**How do I unlock FPS?** In Roblox: Esc → Settings → Maximum Frame Rate. Roblox no longer accepts it from launchers.
 
 **A mod doesn't show up.** Only content files (textures, sounds, fonts…) in `content`, `PlatformContent` or `ExtraContent` are allowed. Executables and scripts are always refused. Mods → the pack's *Files* list shows each file's status and whether another pack overrides it.
 
@@ -25,7 +27,7 @@
 **Antivirus quarantined `RobloxPlayerBeta.exe`.** Add an exclusion for `%LocalAppData%\Halex\Versions` and use *Force Roblox reinstallation*.
 
 ## Updates
-**How does Halex update?** It checks GitHub every few hours and, if a newer signed release exists, downloads it, verifies the signature and checksum, and installs it when Halex next closes. Turn it off in Settings → Halex. If a new version fails to start, Halex restores the previous one automatically.
+**How does Halex update?** When you open it or join a game, and at most every 6 hours, it checks GitHub. If a newer signed release exists, it downloads it slowly in the background, verifies the signature and checksum, and installs it when Halex closes. Turn it off in Settings → Halex. If a new version fails to start, Halex restores the previous one automatically.
 
 ## Safety and privacy
 **Does Halex touch the Roblox game or my account?** No. It never reads Roblox's memory, never injects code, never modifies Roblox's programs, and never handles your login or cookies. See [SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md) and [PRIVACY.md](../PRIVACY.md).

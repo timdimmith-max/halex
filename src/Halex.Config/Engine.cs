@@ -14,6 +14,10 @@ public sealed class EngineSettings
     public int? QualityLevel { get; set; }           // 1..21 forces the graphics quality level
     public bool GrassOff { get; set; }
     public int? LodDistance { get; set; }            // CSG level-of-detail switching distance, 50..3000
+    public bool DisableDpiScale { get; set; }        // render at native pixels on scaled displays
+    public bool GraySky { get; set; }
+    public bool PauseVoxelizer { get; set; }         // stops voxel lighting updates
+    // Not on Roblox's flag allowlist: still written so they work again if Roblox re-allows them (FlagValidator.Allowlist)
     public bool ShowFps { get; set; }
     public int? PhysicsSendRate { get; set; }        // Hz, 5..120 (Roblox default 15)
     public int? Mtu { get; set; }                    // 576..1492 (Roblox default 1200)
@@ -50,8 +54,13 @@ public static class EngineCompiler
         {
             var v = Clamp(l, 50, 3000);
             d["DFIntCSGLevelOfDetailSwitchingDistance"] = (long)v;
-            d["DFIntCSGLevelOfDetailSwitchingDistanceL12"] = (long)v * 2; // keep the default 250/500 ordering
+            d["DFIntCSGLevelOfDetailSwitchingDistanceL12"] = (long)v * 2; // keep the default 250/500/750/1000 ordering
+            d["DFIntCSGLevelOfDetailSwitchingDistanceL23"] = (long)v * 3;
+            d["DFIntCSGLevelOfDetailSwitchingDistanceL34"] = (long)v * 4;
         }
+        if (e.DisableDpiScale) d["DFFlagDisableDPIScale"] = true;
+        if (e.GraySky) d["FFlagDebugSkyGray"] = true;
+        if (e.PauseVoxelizer) d["DFFlagDebugPauseVoxelizer"] = true;
         if (e.ShowFps) d["FFlagDebugDisplayFPS"] = true;
         if (e.PhysicsSendRate is { } p) d["DFIntS2PhysicsSenderRate"] = (long)Clamp(p, 5, 120);
         if (e.Mtu is { } mtu) d["DFIntRakNetMtuValue1InBytes"] = (long)Clamp(mtu, 576, 1492);
@@ -61,19 +70,20 @@ public static class EngineCompiler
 
     public static readonly IReadOnlyList<EnginePreset> Presets =
     [
-        new("lowEnd", "Low-end PC", "Lighter rendering: Direct3D 11, 60 FPS cap, lowest quality level, no MSAA, no grass, short LOD distance.",
-            new() { Renderer = "d3d11", FpsCap = 60, Msaa = 1, QualityLevel = 1, GrassOff = true, LodDistance = 100, Preset = "lowEnd" }),
-        new("balanced", "Balanced", "Direct3D 11 with a 144 FPS cap and Roblox's own quality settings.",
-            new() { Renderer = "d3d11", FpsCap = 144, Preset = "balanced" }),
-        new("maxFps", "Max FPS", "Uncapped-style frame rate, lowest quality level, no MSAA, no grass, short LOD distance.",
-            new() { Renderer = "d3d11", FpsCap = 1000, Msaa = 1, QualityLevel = 1, GrassOff = true, LodDistance = 150, Preset = "maxFps" }),
-        new("quality", "Quality", "Direct3D 11, 144 FPS, 4x MSAA, long LOD distance.",
-            new() { Renderer = "d3d11", FpsCap = 144, Msaa = 4, LodDistance = 500, Preset = "quality" }),
+        new("lowEnd", "Low-end PC", "Lighter rendering: Direct3D 11, lowest quality level, no MSAA, no grass, frozen voxel lighting, short LOD distance.",
+            new() { Renderer = "d3d11", PauseVoxelizer = true, Msaa = 1, QualityLevel = 1, GrassOff = true, LodDistance = 100, Preset = "lowEnd" }),
+        new("balanced", "Balanced", "Direct3D 11 and no grass, with Roblox's own quality settings.",
+            new() { Renderer = "d3d11", GrassOff = true, Preset = "balanced" }),
+        new("maxFps", "Max FPS", "Lowest quality level, no MSAA, no grass, plain sky, short LOD distance. Raise the cap itself in Roblox: Settings → Maximum Frame Rate.",
+            new() { Renderer = "d3d11", GraySky = true, PauseVoxelizer = true, Msaa = 1, QualityLevel = 1, GrassOff = true, LodDistance = 150, Preset = "maxFps" }),
+        new("quality", "Quality", "Direct3D 11, 4x MSAA, long LOD distance.",
+            new() { Renderer = "d3d11", Msaa = 4, LodDistance = 500, Preset = "quality" }),
     ];
 
     public static EngineSettings Clone(EngineSettings e) => new()
     {
         Renderer = e.Renderer, FpsCap = e.FpsCap, Msaa = e.Msaa, QualityLevel = e.QualityLevel, GrassOff = e.GrassOff, LodDistance = e.LodDistance,
+        DisableDpiScale = e.DisableDpiScale, GraySky = e.GraySky, PauseVoxelizer = e.PauseVoxelizer,
         ShowFps = e.ShowFps, PhysicsSendRate = e.PhysicsSendRate, Mtu = e.Mtu, ResendBuffer = e.ResendBuffer, Preset = e.Preset,
     };
 }

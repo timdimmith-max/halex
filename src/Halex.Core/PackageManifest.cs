@@ -71,8 +71,12 @@ public static class PackageMap
     /// <summary>The manifest's last record is the installer exe: not a package, never extracted or run.</summary>
     public static bool IsIgnored(string name) => name.Equals("RobloxPlayerInstaller.exe", StringComparison.OrdinalIgnoreCase);
 
-    public static string Resolve(string name, IReadOnlyDictionary<string, string>? overrides = null) =>
-        overrides is not null && overrides.TryGetValue(name, out var o) ? o
-        : Map.TryGetValue(name, out var d) ? d
+    /// <summary>A destination from the signed notice may only be a plain folder path below the version folder.</summary>
+    public static bool SafeDestination(string d) => Regex.IsMatch(d, @"^([A-Za-z0-9_-]{1,64}(\\[A-Za-z0-9_-]{1,64}){0,5})?$");
+
+    /// <param name="extra">packages this build doesn't know yet; can never redirect a known one</param>
+    public static string Resolve(string name, IReadOnlyDictionary<string, string>? extra = null) =>
+        Map.TryGetValue(name, out var d) ? d
+        : extra is not null && extra.TryGetValue(name, out var o) && SafeDestination(o) ? o
         : throw new UnknownPackageException(name);
 }
