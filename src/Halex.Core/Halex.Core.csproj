@@ -5,5 +5,6 @@
     <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="..\..\mods\library.json" LogicalName="Halex.Core.library.json" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="Halex.Tests" /></ItemGroup>
 </Project>

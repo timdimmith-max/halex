@@ -129,6 +129,7 @@ public class RedactorTests
     [Fact] public void KeepsLocalIps() => Assert.Equal("127.0.0.1 192.168.1.5", Redactor.Scrub("127.0.0.1 192.168.1.5"));
 }
 
+[Collection("sandbox")] // the logger is global: never while another test starts a host
 public class LoggingTests
 {
     [Fact] public void FileSinkNeverContainsSecrets()

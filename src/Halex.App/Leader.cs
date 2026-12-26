@@ -14,7 +14,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     private readonly List<Process> _players = [];
     private int _active, _watching;
     private DateTime _lastManualLaunch;
-    private bool _quitting;
+    private bool _quitting, _homeWaits; // _homeWaits: home is hidden behind settings and comes back when settings closes
     private HomeWindow? _home;
     private SettingsWindow? _settings;
     private TrayService? _tray;
@@ -61,6 +61,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
 
     public void ShowHome()
     {
+        var open = _settings; _settings = null; _homeWaits = false; // only one of the two is ever visible
         if (_home is null)
         {
             _home = new HomeWindow(host, this);
@@ -69,6 +70,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
             if (host.State.FirstRunCompletedAt is null) app.Dispatcher.InvokeAsync(() => { if (_home is not null) new WelcomeWindow(host, this) { Owner = _home }.ShowDialog(); });
         }
         else { if (!_home.IsVisible) _home.Show(); if (_home.WindowState == WindowState.Minimized) _home.WindowState = WindowState.Normal; _home.Activate(); }
+        open?.Close(); // after home is up: with no window at all Halex would exit
         RefreshTray();
     }
 
@@ -77,8 +79,10 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
         if (_settings is null)
         {
             var w = _settings = new SettingsWindow(host, this, page);
-            w.Closed += (_, _) => { if (_settings == w) _settings = null; ExitIfIdle(); TrimIfIdle(); };
-            _settings.Show();
+            w.Closed += (_, _) => { if (_settings == w) { _settings = null; if (_homeWaits && !_quitting) ShowHome(); } ExitIfIdle(); TrimIfIdle(); };
+            if (_home is { IsVisible: true }) { _homeWaits = true; w.PlaceOver(_home); }
+            w.Show();
+            if (_homeWaits) { _home?.Hide(); w.Activate(); }
         }
         else { if (page is not null) _settings.Go(page); if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal; _settings.Activate(); }
     }
@@ -86,7 +90,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     /// <summary>Rebuild open windows after the language changed.</summary>
     public void Reopen(string page)
     {
-        var s = _settings; _settings = null; ShowSettings(page); s?.Close();
+        var s = _settings; _settings = null; ShowSettings(page); if (s is not null) { _settings!.PlaceOver(s); s.Close(); }
         _home?.Localize(); NotifyChanged();
     }
 
@@ -146,7 +150,7 @@ internal sealed class Leader(AppHost host, App app, Coordinator coord)
     public void RefreshTray()
     {
         var g = host.Settings.General;
-        var hidden = _home is { IsVisible: false } && g.CloseToTray;
+        var hidden = _home is { IsVisible: false } && !_homeWaits && g.CloseToTray;
         var playing = _players.Count > 0 && g.TrayWhilePlaying;
         if (!_quitting && (hidden || playing)) { _tray ??= new TrayService(this); _tray.SetPlaying(_players.Count > 0); }
         else { _tray?.Dispose(); _tray = null; ExitIfIdle(); }

@@ -1,0 +1,194 @@
+[
+  {
+    "id": "library-cursor-2006",
+    "name": "Classic cursor (2006)",
+    "description": "The original Roblox arrow.",
+    "source": "Bloxstrap (MIT)",
+    "files": [
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowCursor.png",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Cursor/From2006/ArrowCursor.png",
+        "sha256": "1dbe09f3a916b9d4ed9bf2f10d9efe10d2a195436f0e11e38037da5b67d4f3bd"
+      },
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowFarCursor.png",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Cursor/From2006/ArrowFarCursor.png",
+        "sha256": "a087307985006e496ff3f974c4ed5ae76af76c19adc6da6722645ed658aa7ff7"
+      }
+    ]
+  },
+  {
+    "id": "library-cursor-2013",
+    "name": "Classic cursor (2013)",
+    "description": "The small arrow Roblox used for years.",
+    "source": "Bloxstrap (MIT)",
+    "files": [
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowCursor.png",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Cursor/From2013/ArrowCursor.png",
+        "sha256": "0ab24d553e82033f2333d6b6bbd22ba387f2a1a31565a1dba808ee50415f4934"
+      },
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowFarCursor.png",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Cursor/From2013/ArrowFarCursor.png",
+        "sha256": "7ff3078f857af8d09824c1091170eb991cc3cc32798a17667d45c813fa606388"
+      }
+    ]
+  },
+  {
+    "id": "library-cursor-dot",
+    "name": "Dot cursor",
+    "description": "A small white dot that turns orange over buttons.",
+    "source": "Halex (MIT)",
+    "files": [
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/dot/ArrowCursor.png",
+        "sha256": "af0aa1f4cfeacb62adb5d423d7801219ebcb577290b64a8b6e82e98a551a7fb5"
+      },
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowFarCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/dot/ArrowFarCursor.png",
+        "sha256": "804f881941cc1252223b4b76abb9933f3a8c749626ee43c0a9cc287243103be5"
+      }
+    ]
+  },
+  {
+    "id": "library-cursor-crosshair",
+    "name": "Crosshair cursor",
+    "description": "A thin crosshair that turns orange over buttons.",
+    "source": "Halex (MIT)",
+    "files": [
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/crosshair/ArrowCursor.png",
+        "sha256": "80a099613a620b2472457d249ef9f68cdf7d862118c2ddccc7a5f26f63f1f3e9"
+      },
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowFarCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/crosshair/ArrowFarCursor.png",
+        "sha256": "523eb4ae08e36ad69f1e83b24f7c284476cce7845c55910dbc89aff8bdaa038b"
+      }
+    ]
+  },
+  {
+    "id": "library-cursor-orange",
+    "name": "Orange cursor",
+    "description": "A clean arrow in Halex orange.",
+    "source": "Halex (MIT)",
+    "files": [
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/orange/ArrowCursor.png",
+        "sha256": "6c1f86857f72a3639321af5d5267bbf9ab5cb5890ff72daf36cb45ca86cd807b"
+      },
+      {
+        "path": "content/textures/Cursors/KeyboardMouse/ArrowFarCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/orange/ArrowFarCursor.png",
+        "sha256": "94fc00189792430d9e8ff9d3532a6092da872d9a484f224f898d289b54297660"
+      }
+    ]
+  },
+  {
+    "id": "library-shiftlock-dot",
+    "name": "Small shift lock dot",
+    "description": "Replaces the big shift lock ring with a dot.",
+    "source": "Halex (MIT)",
+    "files": [
+      {
+        "path": "content/textures/MouseLockedCursor.png",
+        "url": "https://raw.githubusercontent.com/timdimmith-max/halex/main/mods/files/shiftlock/MouseLockedCursor.png",
+        "sha256": "2f47c18cb08bdec234cff32c08f73c8c51205a1c4c41639418c3c575aa31da1e"
+      }
+    ]
+  },
+  {
+    "id": "library-sounds-old",
+    "name": "Old character sounds",
+    "description": "The classic walk, jump and get-up sounds. Landing, swimming and splashes are silent.",
+    "source": "Bloxstrap (MIT)",
+    "files": [
+      {
+        "path": "content/sounds/action_footsteps_plastic.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/OldWalk.mp3",
+        "sha256": "11da1dda2276b4a29315b0f91ed6deb29d309e5ffe4fde256a80b86534043e28"
+      },
+      {
+        "path": "content/sounds/action_jump.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/OldJump.mp3",
+        "sha256": "7a6538ea47940710cec9e1695284e8eb751198324d089b26ed52992f69cc2607"
+      },
+      {
+        "path": "content/sounds/action_get_up.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/OldGetUp.mp3",
+        "sha256": "6134552f737b81230d42e17f3b32a8e30d0943cb2fab5f4fac756c2f0e3213bb"
+      },
+      {
+        "path": "content/sounds/action_jump_land.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/action_swim.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/impact_water.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      }
+    ]
+  },
+  {
+    "id": "library-sounds-silent",
+    "name": "Silent movement",
+    "description": "No walking, jumping, landing or swimming sounds.",
+    "source": "Bloxstrap (MIT)",
+    "files": [
+      {
+        "path": "content/sounds/action_footsteps_plastic.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/action_jump.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/action_get_up.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/action_jump_land.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/action_swim.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      },
+      {
+        "path": "content/sounds/impact_water.mp3",
+        "url": "https://raw.githubusercontent.com/bloxstraplabs/bloxstrap/9b92a0193f536c41f03a43613c31fbe56012b186/Bloxstrap/Resources/Mods/Sounds/Empty.mp3",
+        "sha256": "6ad66a57e60366169151707faaac3f84bdec8f9f30b65a38da7055911e856b7f"
+      }
+    ]
+  },
+  {
+    "id": "library-emoji-cat",
+    "name": "Cat emoji",
+    "description": "Replaces the emoji in chat and menus with cats.",
+    "source": "rbxcustom-fontemojis",
+    "files": [
+      {
+        "path": "content/fonts/TwemojiMozilla.ttf",
+        "url": "https://github.com/selvoxel/rbxcustom-fontemojis/releases/download/my-phone-is-78-percent/Catmoji.ttf",
+        "sha256": "58d781ff4800ab10144a6fc0bb30479881f5048ecd57196148c9ab791fdab622"
+      }
+    ]
+  }
+]

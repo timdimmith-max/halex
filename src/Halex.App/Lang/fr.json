@@ -176,5 +176,15 @@
  "Welcome screen": "Écran d'accueil",
  "Hide private servers": "Masquer les serveurs privés",
  "Query server location": "Localiser le serveur",
- "Look up game info": "Rechercher les infos du jeu"
+ "Look up game info": "Rechercher les infos du jeu",
+ "Games": "Jeux",
+ "Continue playing": "Continuer à jouer",
+ "Playing now": "Joueurs en ce moment",
+ "Your time in this game": "Ton temps dans ce jeu",
+ "Library": "Bibliothèque",
+ "Ready-made mods, downloaded from GitHub when you add one. They apply the next time you launch.": "Mods prêts à l'emploi, téléchargés depuis GitHub quand tu les ajoutes. Ils s'appliquent au prochain lancement.",
+ "Add": "Ajouter",
+ "Downloading…": "Téléchargement…",
+ "Couldn't add this mod:": "Impossible d'ajouter ce mod :",
+ "Turn on \"Look up game info\" in Integrations to see icons and player counts.": "Active la recherche d'infos sur le jeu dans Intégrations pour voir les icônes et le nombre de joueurs."
 }

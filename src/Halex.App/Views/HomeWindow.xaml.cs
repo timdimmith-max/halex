@@ -17,6 +17,7 @@ public partial class HomeWindow : FluentWindow
         leader.StateChanged += OnState; leader.Updates.Changed += OnState;
         Closed += (_, _) => { leader.StateChanged -= OnState; leader.Updates.Changed -= OnState; };
         Localize(); Render();
+        IsVisibleChanged += (_, e) => { if (e.NewValue is true) { Motion.EnterEach(Main.Children.Cast<UIElement>().Skip(1)); Motion.Grow(LogoImg, 0.85); Motion.EnterEach(StatusHost.Children.Cast<UIElement>()); } };
         _ = leader.Updates.CheckAsync(force: false, download: true);
     }
 

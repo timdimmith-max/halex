@@ -25,6 +25,18 @@
     <Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/>
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
   </Style>
+  <!-- Game tile: no button look of its own, just a focus ring -->
+  <Style x:Key="HalexTile" TargetType="Button">
+    <Setter Property="Margin" Value="0,0,14,16"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Ring" CornerRadius="12" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" Padding="2"><ContentPresenter/></Border>
+          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <!-- Left navigation entry: icon + label, accent bar when selected (like the reference settings window) -->
   <Style x:Key="HalexNavItem" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/><Setter Property="Height" Value="40"/>

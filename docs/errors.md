@@ -25,6 +25,7 @@ Every user-visible failure carries a stable code (`HLX-AREA-NNN`). The log and t
 | HLX-MAN-001 | The package manifest had an unexpected format. | Roblox may have changed it: update Halex. |
 | HLX-MOD-010 | Mod pack to export was not found. | Rescan packs. |
 | HLX-MOD-011 | The imported file is not a valid zip. | Pick another file. |
+| HLX-MOD-013 | A library mod download was wrong or damaged. | Try again later. Nothing was added. |
 | HLX-MOD-012 | The imported archive has no usable content files. | It may contain only scripts/executables (always refused). |
 | HLX-PKG-001 | Roblox shipped a package Halex doesn't know where to put. | Halex looks for a signed fix automatically; if it still fails, update Halex. It refuses to guess destinations. |
 | HLX-UNI-001 | Uninstall blocked: a Halex-started Roblox is running. | Close Roblox and retry. |

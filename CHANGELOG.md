@@ -2,6 +2,16 @@
 
 The release workflow publishes the matching section as the release notes, so every version needs one.
 
+## 0.1.4
+**New**
+- Play History shows your games as tiles with their icon and how many people are playing right now. Sort by last played or most played, and click one to join.
+- Mod library: classic cursors, dot and crosshair cursors, a small shift lock dot, old or silent character sounds, and cat emoji. Files are downloaded from GitHub when you add one, and checked before use. New mods appear in the library without a Halex update.
+- "Potato graphics" FastFlag preset: the lowest graphics Roblox still allows.
+- Short animations when pages and windows open. They follow the Windows "Animation effects" setting.
+
+**Changed**
+- Home and Settings are no longer open at the same time. Closing Settings brings you back to the home screen.
+
 ## 0.1.3
 **Fixed**
 - "Restore previous launcher" now stays restored, and "Re-claim links automatically" can really be turned off. If another launcher keeps taking the links, Halex stops after 3 times a week and asks you.

@@ -14,7 +14,7 @@ internal sealed class ModsPage : UserControl
     private const int MaxFilesShown = 200;
     private readonly AppHost _h;
     private readonly HashCache _hashes;
-    private StackPanel _body = new(), _profileHost = new(), _plan = new(), _conflicts = new(), _rows = new();
+    private StackPanel _body = new(), _profileHost = new(), _plan = new(), _conflicts = new(), _rows = new(), _library = new();
     private readonly HashSet<string> _open = [];
     private int _token;
 
@@ -26,6 +26,8 @@ internal sealed class ModsPage : UserControl
         Content = Ui.Page("Mods", "Packs are folders under the mods directory that mirror Roblox's layout (e.g. content\\sounds\\ouch.ogg). Only content files are allowed; executables and scripts are always refused. Originals are backed up and restored when you switch a pack or file off.", out _body);
         _body.Children.Add(Ui.Row(Ui.Btn("Import pack…", PickAndImport, true, SymbolRegular.ArrowDownload24), Ui.Btn("Open mods folder", () => Ui.Open(_h.Paths.Mods), false, SymbolRegular.FolderOpen24), Ui.Btn("Rescan", Refresh, false, SymbolRegular.ArrowSync24)));
         _body.Children.Add(Ui.Note("You can also drop .zip packs anywhere on this page."));
+        var library = Ui.Expander("Library", "Ready-made mods, downloaded from GitHub when you add one. They apply the next time you launch.", SymbolRegular.Library24, _library); _body.Children.Add(library);
+        library.Expanded += async (_, e) => { if (e.OriginalSource == library && await ModLibrary.RefreshAsync(_h.Http, default)) RenderLibrary(); }; // new mods appear without a new Halex
         _body.Children.Add(Ui.Section("Profile")); _body.Children.Add(_profileHost);
         _body.Children.Add(Ui.Section("Next launch")); _body.Children.Add(_plan);
         _body.Children.Add(Ui.Section("Packs")); _body.Children.Add(_conflicts); _body.Children.Add(_rows);
@@ -44,7 +46,34 @@ internal sealed class ModsPage : UserControl
     /// <summary>Change the pack list; a launch may be reading it on another thread.</summary>
     private void Edit(Action change) { lock (_h.Mods) change(); _h.SaveMods(); }
 
-    private void Refresh() { Engine.SyncPacks(); _h.SaveMods(); RenderProfiles(); Reload(); }
+    private void Refresh() { Engine.SyncPacks(); _h.SaveMods(); RenderLibrary(); RenderProfiles(); Reload(); }
+
+    private void RenderLibrary()
+    {
+        _library.Children.Clear();
+        foreach (var m in ModLibrary.All)
+        {
+            var has = ModLibrary.Installed(_h.Paths, m); Wpf.Ui.Controls.Button? b = null;
+            b = Ui.Btn(has ? "Remove" : "Add", async () =>
+            {
+                if (has) { Remove(m); return; }
+                b!.IsEnabled = false; b.Content = L.T("Downloading…");
+                try { await ModLibrary.InstallAsync(_h.Http, _h.Paths, m, default); Engine.SyncPacks(); Edit(() => ModLibrary.Enable(_h.Mods, m)); }
+                catch (Exception e) when (e is System.Net.Http.HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or HalexException) { Serilog.Log.Warning(e, "library mod {Id}", m.Id); Ui.Info(L.T("Couldn't add this mod:") + " " + e.Message); }
+                Refresh();
+            }, false, has ? SymbolRegular.Delete24 : SymbolRegular.Add24);
+            b.MinWidth = 110; b.Margin = default; System.Windows.Automation.AutomationProperties.SetName(b, L.T(has ? "Remove" : "Add") + " " + L.T(m.Name));
+            _library.Children.Add(Ui.Card(m.Name, L.T(m.Description) + "  ·  " + m.Source, b));
+        }
+    }
+
+    /// <summary>Roblox's own files come back at the next launch, because the pack no longer asks for them.</summary>
+    private void Remove(LibraryMod m)
+    {
+        try { Directory.Delete(Path.Combine(_h.Paths.Mods, m.Id), true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Ui.Info(e.Message, "Mods"); }
+        Refresh();
+    }
 
     private void RenderProfiles()
     {
@@ -132,15 +161,18 @@ internal sealed class ModsPage : UserControl
     }
 
     /// <summary>Small preview for formats Windows can decode; null for anything else, including a broken image.</summary>
-    internal static System.Windows.Controls.Image? Thumbnail(string file)
+    internal static System.Windows.Controls.Image? Thumbnail(string file) =>
+        Path.GetExtension(file).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".bmp" && Decode(file, 64) is { } b ? new() { Source = b, Height = 32, MaxWidth = 64, Margin = new Thickness(0, 0, 14, 0), Stretch = Stretch.Uniform } : null;
+
+    internal static BitmapImage? Decode(string file, int height)
     {
-        if (Path.GetExtension(file).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".bmp")) return null;
+        if (!File.Exists(file)) return null;
         try
         {
             var b = new BitmapImage(); b.BeginInit();
             b.CacheOption = BitmapCacheOption.OnLoad; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; // read now and let go of the file
-            b.DecodePixelHeight = 64; b.UriSource = new Uri(file); b.EndInit(); b.Freeze();
-            return new() { Source = b, Height = 32, MaxWidth = 64, Margin = new Thickness(0, 0, 14, 0), Stretch = Stretch.Uniform };
+            b.DecodePixelHeight = height; b.UriSource = new Uri(file); b.EndInit(); b.Freeze();
+            return b;
         }
         catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or OverflowException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { return null; }
     }

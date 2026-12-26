@@ -241,6 +241,7 @@ Status: `Proposed` → `Accepted` / `Rejected` / `Superseded by ADR-n`. Add a ro
 
 ## Changelog (newest first)
 
+- 2026-12-26 — 0.1.4: one window at a time, animations, game tiles with live player counts, mod library (`mods/library.json`), potato preset.
 - 2026-12-26 — 0.1.3: full review; 23 bugs fixed, 20 suggestions built (see CHANGELOG.md, IMPLEMENTATION_NOTES round 6). App layer now tested.
 - 2026-12-17 — Round 5: public releases 0.1.1 and 0.1.2, installer (Inno Setup), FAQ.
 - 2026-12-17 — Round 4: Discord id set + verified, signed kill switch, update auto-rollback, journal-first mod apply (data-loss bug fixed), schemas/fixtures/error catalog, lock files, portable zip, repo docs. 230 tests.

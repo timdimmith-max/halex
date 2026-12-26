@@ -15,6 +15,7 @@ Unofficial open-source Roblox **bootstrapper** for Windows 10/11 (x64). It insta
 - **Fast**: join links start Roblox without opening any Halex window.
 - **Engine settings and FastFlags**, each marked with whether Roblox accepts it.
 - **Mods** with profiles, conflict view, previews, and originals that always come back.
+- **Mod library** with ready-made cursors, sounds and emoji.
 - **Discord presence, play history, multi-instance** (all optional, off by default).
 - **Import from Bloxstrap**, safe launch, and signed updates that go back by themselves if they fail.
 - **No telemetry, no admin rights.** English, Spanish, French, Brazilian Portuguese.

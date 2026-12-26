@@ -4,10 +4,11 @@ using System.Text.RegularExpressions;
 
 namespace Halex.Integrations;
 
+public sealed record GameStats(long UniverseId, long RootPlaceId, string Name, long Playing);
 public sealed record GameInfo(long UniverseId, string Name, string? Creator, string? IconUrl);
 
-/// <summary>Public, unauthenticated Roblox endpoints only (SECURITY P-5). Cached in memory; 1 request/second global cap; failures return null.</summary>
-public sealed class RobloxWebClient(HttpClient http, string apisBase = "https://apis.roblox.com", string gamesBase = "https://games.roblox.com", string thumbsBase = "https://thumbnails.roblox.com")
+/// <summary>Public, unauthenticated Roblox endpoints only (SECURITY P-5). Cached in memory; at most one request per <c>gapSeconds</c>; failures return null.</summary>
+public sealed class RobloxWebClient(HttpClient http, string apisBase = "https://apis.roblox.com", string gamesBase = "https://games.roblox.com", string thumbsBase = "https://thumbnails.roblox.com", double gapSeconds = 1)
 {
     private readonly Dictionary<long, GameInfo?> _cache = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -39,12 +40,56 @@ public sealed class RobloxWebClient(HttpClient http, string apisBase = "https://
         { return null; } // not cached: a transient failure shouldn't stick
     }
 
+    private static bool Expected(Exception e) => e is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or TaskCanceledException or FormatException;
+
+    public async Task<long?> UniverseOfAsync(long placeId, CancellationToken ct)
+    {
+        try { using var u = await GetJson($"{apisBase}/universes/v1/places/{placeId}/universe", ct); return u.RootElement.GetProperty("universeId") is { ValueKind: JsonValueKind.Number } n ? n.GetInt64() : null; }
+        catch (Exception e) when (Expected(e)) { return null; }
+    }
+
+    /// <summary>Name, start place and current players of up to 50 games in one request. Empty on failure.</summary>
+    public async Task<IReadOnlyList<GameStats>> StatsAsync(IEnumerable<long> universes, CancellationToken ct)
+    {
+        try
+        {
+            using var g = await GetJson($"{gamesBase}/v1/games?universeIds={string.Join(',', universes.Take(50))}", ct);
+            return [.. g.RootElement.GetProperty("data").EnumerateArray().Select(d => new GameStats(d.GetProperty("id").GetInt64(), d.GetProperty("rootPlaceId").GetInt64(), d.GetProperty("name").GetString() ?? "", d.GetProperty("playing").GetInt64()))];
+        }
+        catch (Exception e) when (Expected(e)) { return []; }
+    }
+
+    /// <summary>Icon images. Only Roblox's own image servers are asked, whatever the answer says.</summary>
+    public async Task<IReadOnlyDictionary<long, byte[]>> IconsAsync(IEnumerable<long> universes, CancellationToken ct)
+    {
+        var res = new Dictionary<long, byte[]>();
+        try
+        {
+            using var t = await GetJson($"{thumbsBase}/v1/games/icons?universeIds={string.Join(',', universes.Take(50))}&size=256x256&format=Png&isCircular=false", ct);
+            foreach (var d in t.RootElement.GetProperty("data").EnumerateArray())
+            {
+                if (!d.TryGetProperty("imageUrl", out var i) || !Uri.TryCreate(i.GetString(), UriKind.Absolute, out var u) || !IsRobloxImage(u)) continue;
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(TimeSpan.FromSeconds(15));
+                try
+                {
+                    using var r = await http.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, cts.Token); r.EnsureSuccessStatusCode();
+                    await r.Content.LoadIntoBufferAsync(2 << 20, cts.Token); res[d.GetProperty("targetId").GetInt64()] = await r.Content.ReadAsByteArrayAsync(cts.Token);
+                }
+                catch (Exception e) when (Expected(e)) { } // one missing icon shouldn't cost the others
+            }
+        }
+        catch (Exception e) when (Expected(e)) { }
+        return res;
+    }
+
+    public static bool IsRobloxImage(Uri u) => u.Scheme == "https" && u.Host.EndsWith(".rbxcdn.com", StringComparison.OrdinalIgnoreCase);
+
     private async Task<JsonDocument> GetJson(string url, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try
         {
-            var wait = _last + TimeSpan.FromSeconds(1) - DateTime.UtcNow;
+            var wait = _last + TimeSpan.FromSeconds(gapSeconds) - DateTime.UtcNow;
             if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
             _last = DateTime.UtcNow;
         }

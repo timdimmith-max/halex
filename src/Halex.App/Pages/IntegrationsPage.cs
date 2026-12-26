@@ -12,7 +12,7 @@ internal sealed class IntegrationsPage : UserControl
         var i = h.Settings.Integrations; void Save() => h.SaveSettings();
 
         b.Children.Add(Ui.Section("Activity tracking"));
-        b.Children.Add(Ui.Toggle("Look up game info", "Shows the name and icon of the game you're in, using Roblox's public web APIs.", i.GameInfoLookup.Enabled, v => { i.GameInfoLookup.Enabled = v; Save(); }));
+        b.Children.Add(Ui.Toggle("Look up game info", "Shows names, icons and player counts of the games you play, using Roblox's public web APIs.", i.GameInfoLookup.Enabled, v => { i.GameInfoLookup.Enabled = v; Save(); }));
         b.Children.Add(Ui.Toggle("Query server location", "When in-game, finds where your server is located. Sends only the server's IP address to ipinfo.io.", i.ServerRegionLookup.Enabled, v => { i.ServerRegionLookup.Enabled = v; Save(); }));
 
         b.Children.Add(Ui.Section("Discord Rich Presence"));
@@ -32,6 +32,6 @@ internal sealed class IntegrationsPage : UserControl
             Ui.Toggle("Show game name on Discord", null, d.ShowGameName, v => { d.ShowGameName = v; Save(); }),
             Ui.Toggle("Show a Join button on Discord", "Shares the server instance with your Discord friends.", d.ShowJoinButton, v => { d.ShowJoinButton = v; Save(); }),
             Ui.Toggle("Show server region on Discord", null, d.ShowServerRegion, v => { d.ShowServerRegion = v; Save(); }),
-            Ui.Card("Privacy", "Hosts Halex may contact for these features: apis, games and thumbnails.roblox.com (game info), ipinfo.io (only if server location is on), and Discord's local pipe (presence). Nothing else.")));
+            Ui.Card("Privacy", "Hosts Halex may contact for these features: apis, games and thumbnails.roblox.com and rbxcdn.com (game info), ipinfo.io (only if server location is on), and Discord's local pipe (presence). Nothing else.")));
     }
 }
