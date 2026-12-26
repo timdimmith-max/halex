@@ -30,6 +30,20 @@ public class ModLibraryTests
         Assert.True(ModLibrary.Installed(p, m)); Assert.Equal(data, File.ReadAllBytes(Path.Combine(p.Mods, "library-x", "content", "sounds", "b.mp3"))); Assert.Equal("X", ModPackIO.ReadMeta(Path.Combine(p.Mods, "library-x")).Name);
     }
 
+    [Fact] public async Task TheOnlineListIsUsedButNeverTrusted()
+    {
+        const string ok = "https://raw.githubusercontent.com/a/b/c/x.png"; var sha = new string('a', 64);
+        static LibraryMod M(string id, string path, string url, string sha) => new(id, "n", "d", "s", [new(path, url, sha)]);
+        Assert.Equal(["library-ok"], ModLibrary.Usable([M("library-ok", "content/a.png", ok, sha), M("library-ok", "content/b.png", ok, sha), null, M("library-..\\x", "content/a.png", ok, sha), M("mine", "content/a.png", ok, sha),
+            M("library-a", "../a.png", ok, sha), M("library-b", "content/a.exe", ok, sha), M("library-c", "content/a.png", "https://evil.example/x.png", sha), M("library-d", "content/a.png", "http://github.com/x.png", sha), M("library-e", "content/a.png", ok, "short"),
+            new("library-f", "n", "d", "s", null!), new("library-g", null!, "d", "s", [new("content/a.png", ok, sha)])]).Select(m => m.Id));
+        Assert.Equal(ModLibrary.All.Count, ModLibrary.Usable(ModLibrary.All).Count); // our own list passes its own rules
+        using var s = new TestServer(); using var http = new HttpClient(); var before = ModLibrary.All;
+        s.Files["bad.json"] = "{oops"u8.ToArray(); s.Files["empty.json"] = "[]"u8.ToArray(); s.Files["same.json"] = File.ReadAllBytes(Path.Combine(Repo.Root(), "mods", "library.json"));
+        foreach (var f in new[] { "bad.json", "empty.json", "same.json", "missing.json" }) Assert.False(await ModLibrary.RefreshAsync(http, default, s.Base + f));
+        Assert.Same(before, ModLibrary.All);
+    }
+
     [Fact] public void AddingACursorSwitchesTheOtherLibraryCursorOffButNotYourOwnPacks()
     {
         var a = ModLibrary.All.First(m => m.Id == "library-cursor-2006"); var b = ModLibrary.All.First(m => m.Id == "library-cursor-dot");

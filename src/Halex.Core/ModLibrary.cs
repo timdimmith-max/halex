@@ -7,18 +7,38 @@ namespace Halex.Core;
 public sealed record LibraryFile(string Path, string Url, string Sha256);
 public sealed record LibraryMod(string Id, string Name, string Description, string Source, IReadOnlyList<LibraryFile> Files);
 
-/// <summary>Ready-made mods. The list (with a hash per file) ships inside Halex; the files are fetched from GitHub when the user adds one.</summary>
-public static class ModLibrary
+/// <summary>Ready-made mods. The current list (with a hash per file) comes from the Halex repo, so new mods need no new release; the copy inside Halex is used offline.</summary>
+public static partial class ModLibrary
 {
     private const int MaxBytes = 20 << 20;
 
-    public static IReadOnlyList<LibraryMod> All { get; } = Load();
+    public static IReadOnlyList<LibraryMod> All { get; private set; } = Load();
+
+    [System.Text.RegularExpressions.GeneratedRegex("^library-[a-z0-9-]{1,40}$")] private static partial System.Text.RegularExpressions.Regex IdRx();
 
     private static List<LibraryMod> Load()
     {
         using var s = typeof(ModLibrary).Assembly.GetManifestResourceStream("Halex.Core.library.json")!;
         return JsonSerializer.Deserialize<List<LibraryMod>>(s, Json.Options)!;
     }
+
+    /// <summary>Get the newest list. True if it changed; on any problem the list we have stays.</summary>
+    public static async Task<bool> RefreshAsync(HttpClient http, CancellationToken ct, string url = $"https://raw.githubusercontent.com/{Release.Repo}/main/mods/library.json")
+    {
+        try
+        {
+            var got = Usable(JsonSerializer.Deserialize<List<LibraryMod?>>(await Fetch(http, url, ct), Json.Options));
+            if (got.Count == 0 || JsonSerializer.Serialize(got) == JsonSerializer.Serialize(All)) return false;
+            All = got; return true;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or IOException) { Serilog.Log.Information("mod library list not refreshed: {E}", e.Message); return false; }
+    }
+
+    /// <summary>The downloaded list isn't signed, so an entry only counts if it can do no more than add content files from GitHub.</summary>
+    internal static List<LibraryMod> Usable(IEnumerable<LibraryMod?>? list) => [.. (list ?? []).OfType<LibraryMod>().Where(m =>
+        m is { Id: not null, Name: not null, Description: not null, Source: not null, Files.Count: > 0 } && IdRx().IsMatch(m.Id) &&
+        m.Files.All(f => f is { Path: not null, Url: not null, Sha256.Length: 64 } && ModEngine.RejectName(f.Path.Replace('/', '\\')) is null
+            && Uri.TryCreate(f.Url, UriKind.Absolute, out var u) && u.Scheme == "https" && u.Host is "raw.githubusercontent.com" or "github.com")).DistinctBy(m => m.Id)];
 
     public static bool Installed(Paths paths, LibraryMod m) => Directory.Exists(System.IO.Path.Combine(paths.Mods, m.Id));
 

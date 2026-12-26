@@ -9,7 +9,7 @@ Halex has **no telemetry, analytics, accounts or crash uploads**. Everything it 
 | `setup.rbxcdn.com`, `setup-aws.rbxcdn.com`, `setup-ak.rbxcdn.com` | download Roblox | only when an update/install is needed |
 | `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | check for and download Halex updates | when you start Halex or join a game, at most every 6 hours; can be turned off |
 | `apis.roblox.com`, `games.roblox.com`, `thumbnails.roblox.com`, `*.rbxcdn.com` | game names, icons and player counts | only with *Look up game info* on: while you play, and once a minute while Play History is open |
-| `raw.githubusercontent.com`, `github.com` | download a mod from the library | only when you press *Add* on it |
+| `raw.githubusercontent.com`, `github.com` | the mod library | the list when you open *Library* on the Mods page; a mod only when you press *Add* on it |
 | `ipinfo.io` | server location | only with *Query server location* on; sends only the game **server's** IP |
 | Discord (local pipe on your PC) | Rich Presence | only with *Show game activity* on |
 

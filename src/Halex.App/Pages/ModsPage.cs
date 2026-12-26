@@ -26,7 +26,8 @@ internal sealed class ModsPage : UserControl
         Content = Ui.Page("Mods", "Packs are folders under the mods directory that mirror Roblox's layout (e.g. content\\sounds\\ouch.ogg). Only content files are allowed; executables and scripts are always refused. Originals are backed up and restored when you switch a pack or file off.", out _body);
         _body.Children.Add(Ui.Row(Ui.Btn("Import pack…", PickAndImport, true, SymbolRegular.ArrowDownload24), Ui.Btn("Open mods folder", () => Ui.Open(_h.Paths.Mods), false, SymbolRegular.FolderOpen24), Ui.Btn("Rescan", Refresh, false, SymbolRegular.ArrowSync24)));
         _body.Children.Add(Ui.Note("You can also drop .zip packs anywhere on this page."));
-        _body.Children.Add(Ui.Expander("Library", "Ready-made mods, downloaded from GitHub when you add one. They apply the next time you launch.", SymbolRegular.Library24, _library));
+        var library = Ui.Expander("Library", "Ready-made mods, downloaded from GitHub when you add one. They apply the next time you launch.", SymbolRegular.Library24, _library); _body.Children.Add(library);
+        library.Expanded += async (_, e) => { if (e.OriginalSource == library && await ModLibrary.RefreshAsync(_h.Http, default)) RenderLibrary(); }; // new mods appear without a new Halex
         _body.Children.Add(Ui.Section("Profile")); _body.Children.Add(_profileHost);
         _body.Children.Add(Ui.Section("Next launch")); _body.Children.Add(_plan);
         _body.Children.Add(Ui.Section("Packs")); _body.Children.Add(_conflicts); _body.Children.Add(_rows);
