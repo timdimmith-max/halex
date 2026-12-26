@@ -108,6 +108,15 @@ public static class Presets
 {
     public static readonly IReadOnlyList<Preset> All =
     [
+        // Only flags that are on the allowlist and in the client (scanned 2026-12-26). Roblox lists the texture-quality flags too, but the client no longer has them.
+        new("potato", "Potato graphics", "The lowest Roblox allows: quality level 1, simplest shapes at any distance, no anti-aliasing, no grass, gray sky, frozen lighting. It looks bad on purpose.", "moderate",
+            new Dictionary<string, object>
+            {
+                ["DFIntDebugFRMQualityLevelOverride"] = 1L, ["FIntDebugForceMSAASamples"] = 1L,
+                ["FIntFRMMinGrassDistance"] = 0L, ["FIntFRMMaxGrassDistance"] = 0L,
+                ["DFIntCSGLevelOfDetailSwitchingDistance"] = 0L, ["DFIntCSGLevelOfDetailSwitchingDistanceL12"] = 0L, ["DFIntCSGLevelOfDetailSwitchingDistanceL23"] = 0L, ["DFIntCSGLevelOfDetailSwitchingDistanceL34"] = 0L,
+                ["FFlagDebugSkyGray"] = true, ["DFFlagDebugPauseVoxelizer"] = true,
+            }),
         new("d3d11", "Prefer Direct3D 11", "Forces the D3D11 renderer.", "safe",
             new Dictionary<string, object> { ["FFlagDebugGraphicsPreferD3D11"] = true }),
         new("vulkan", "Prefer Vulkan", "Forces the Vulkan renderer. Conflicts with D3D11.", "moderate",

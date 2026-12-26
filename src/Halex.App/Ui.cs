@@ -165,6 +165,10 @@ internal static class Ui
         return Named(new CardExpander { Header = new TextBlock { Text = L.T("Advanced"), Style = S("HalexCardTitle") }, Content = sp, Margin = new Thickness(0, 16, 0, 0), Icon = new SymbolIcon(SymbolRegular.Wrench24) }, "Advanced");
     }
 
+    /// <summary>Collapsed card with a title and description; keeps long lists out of the way until wanted.</summary>
+    public static CardExpander Expander(string title, string desc, SymbolRegular icon, UIElement content) =>
+        Named(new CardExpander { Header = Texts(title, desc), Content = content, Margin = new Thickness(0, 8, 0, 0), Icon = new SymbolIcon(icon) }, title, desc);
+
     public static Brush Dimmed => R("TextFillColorSecondaryBrush");
     public static Brush Accent => R("AccentFillColorDefaultBrush");
 

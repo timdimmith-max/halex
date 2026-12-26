@@ -51,15 +51,26 @@ public partial class SettingsWindow : FluentWindow
         row.Children.Add(new SymbolIcon(icon) { FontSize = 18, Margin = new Thickness(0, 0, 14, 0) });
         row.Children.Add(new TextBlock { Text = L.T(name), FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
         var r = Ui.Named(new RadioButton { Content = row, Tag = name, GroupName = "nav", Style = (Style)Application.Current.Resources["HalexNavItem"] }, name);
-        r.Checked += (_, _) => { _current = name; Host.Content = _pages[name](); };
-        r.Click += (_, _) => { if (_search.Text.Length > 0) { _search.Text = ""; Host.Content = _pages[name](); } }; // leaving a search for the page that was already selected
+        r.Checked += (_, _) => { _current = name; Show(_pages[name]()); if (r.Template?.FindName("Bar", r) is FrameworkElement bar) Motion.Grow(bar, 0, heightOnly: true); };
+        r.Click += (_, _) => { if (_search.Text.Length > 0) { _search.Text = ""; Show(_pages[name]()); } }; // leaving a search for the page that was already selected
         host.Children.Add(r);
+    }
+
+    private void Show(FrameworkElement page) { Host.Content = page; Motion.Enter(page); }
+
+    /// <summary>Open centred on another window, but never off the screen.</summary>
+    internal void PlaceOver(Window o)
+    {
+        if (o.WindowState != WindowState.Normal) return;
+        var a = SystemParameters.WorkArea; WindowStartupLocation = WindowStartupLocation.Manual;
+        double At(double pos, double size, double mine, double lo, double hi) { var p = pos + (size - mine) / 2; return pos + size < lo || pos > hi ? p : Math.Max(lo, Math.Min(p, hi - mine)); } // on another monitor: leave it there
+        Left = At(o.Left, o.ActualWidth, Width, a.Left, a.Right); Top = At(o.Top, o.ActualHeight, Height, a.Top, a.Bottom);
     }
 
     public void Go(string name)
     {
         foreach (var r in NavTop.Children.OfType<RadioButton>().Concat(NavBottom.Children.OfType<RadioButton>()))
-            if ((string)r.Tag == name) { if (r.IsChecked == true) Host.Content = _pages[name](); else r.IsChecked = true; return; }
+            if ((string)r.Tag == name) { if (r.IsChecked == true) Show(_pages[name]()); else r.IsChecked = true; return; }
     }
 
     // ---------- search ----------

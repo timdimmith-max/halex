@@ -11,8 +11,8 @@
     </ui:TitleBar>
     <Grid Grid.Row="1" Margin="28,4,28,0">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="34"/><ColumnDefinition Width="310"/></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center">
-        <Image Source="pack://application:,,,/Halex;component/Assets/halex.png" Height="128" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+      <StackPanel x:Name="Main" VerticalAlignment="Center">
+        <Image Source="pack://application:,,,/Halex;component/Assets/halex.png" x:Name="LogoImg" Height="128" HorizontalAlignment="Center" Margin="0,0,0,6"/>
         <TextBlock Text="Halex" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,22"/>
         <Border Style="{StaticResource HalexCard}" Padding="20,16">
           <Grid>
